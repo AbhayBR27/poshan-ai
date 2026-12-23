@@ -219,3 +219,54 @@ def test_cqr_widened_intervals_for_both_tracks(client: TestClient) -> None:
         },
     ).json()
     assert t2["bmi_interval_80pct"][0] <= t2["predicted_bmi"] <= t2["bmi_interval_80pct"][1]
+
+
+def test_community_patterns_unique_titles_and_adult_zscore_null(client: TestClient) -> None:
+    data = client.get("/community-patterns").json()
+    titles = [c["title"] for c in data["clusters"]]
+    assert len(titles) == len(set(titles)) == 4
+    for c in data["clusters"]:
+        if c["shares"]["under5"] == 0 and c["centroid_summary"]["mean_age_years"] > 45:
+            assert c["centroid_summary"]["mean_who_zscore"] is None
+
+
+def test_sam_mam_confidence_is_one_and_boundary_non_override(client: TestClient) -> None:
+    base = {
+        "age": 24,
+        "age_unit": "MONTHS",
+        "sex": "FEMALE",
+        "region": "Kalyanpur Rural",
+        "dietary_diversity": "High",
+    }
+    for muac, tag in [(11.49, "SAM"), (11.5, "MAM"), (12.49, "MAM")]:
+        res = client.post("/assess", json={**base, "muac_cm": muac})
+        assert res.status_code == 200
+        body = res.json()
+        assert body["confidence"] == 1.0
+        assert body["low_confidence_flag"] is False
+        assert body["who_status"] == "Underweight"
+        assert body["risk_tier"] == "NEEDS_ASSESSMENT"
+        assert tag in body["reference_standard"]
+        assert any("override" in f.lower() for f in body["key_factors"])
+
+    # 12.5 cm is at/above MAM cutoff; 5 months is below 6-59m MUAC window
+    non_override = client.post("/assess", json={**base, "muac_cm": 12.5}).json()
+    assert "SAM" not in non_override["reference_standard"]
+    assert "MAM" not in non_override["reference_standard"]
+
+    infant = client.post("/assess", json={**base, "age": 5, "muac_cm": 11.0}).json()
+    assert "SAM" not in infant["reference_standard"]
+
+
+def test_track1_multipliers_capped_and_boundary_ages(client: TestClient) -> None:
+    t1_mults = state.models_bundle["tracks"]["standard"]["class_multipliers"]
+    assert all(1.0 <= v <= 4.0 for v in t1_mults.values())
+
+    # Exact valid boundary endpoints (0m, 60m, 19y -> LMS; 20y -> Adult; MUAC 26.0 under-5, 14.0 adult)
+    assert client.post("/assess", json={"age": 0, "age_unit": "MONTHS", "sex": "MALE", "region": "Sundarpur Block", "dietary_diversity": "Medium"}).status_code == 200
+    assert client.post("/assess", json={"age": 60, "age_unit": "MONTHS", "sex": "FEMALE", "region": "Sundarpur Block", "dietary_diversity": "Medium"}).status_code == 200
+    assert client.post("/assess", json={"age": 19, "age_unit": "YEARS", "sex": "FEMALE", "region": "Sundarpur Block", "dietary_diversity": "Medium"}).json()["who_zscore"] is not None
+    assert client.post("/assess", json={"age": 20, "age_unit": "YEARS", "sex": "FEMALE", "region": "Sundarpur Block", "dietary_diversity": "Medium"}).json()["who_zscore"] is None
+    assert client.post("/assess", json={"age": 36, "age_unit": "MONTHS", "sex": "MALE", "region": "Sundarpur Block", "dietary_diversity": "Medium", "muac_cm": 26.0}).status_code == 200
+    assert client.post("/assess", json={"age": 25, "age_unit": "YEARS", "sex": "FEMALE", "region": "Rampur Sector 2", "dietary_diversity": "High", "muac_cm": 14.0}).status_code == 200
+    assert client.post("/assess", json={"age": 25, "age_unit": "YEARS", "sex": "FEMALE", "region": "Rampur Sector 2", "dietary_diversity": "High", "muac_cm": 13.9}).status_code == 422
