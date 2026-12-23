@@ -167,8 +167,10 @@ def _build_key_factors(
     factors: list[str] = []
     if muac_override == "SAM":
         factors.append(f"MUAC {req.muac_cm:.1f} cm is below the WHO SAM threshold (< 11.5 cm) for 6–59 months")
+        factors.append("WHO MUAC screening rules override statistical BMI extrapolation when acute malnutrition thresholds are met")
     elif muac_override == "MAM":
         factors.append(f"MUAC {req.muac_cm:.1f} cm falls in the WHO MAM range (11.5–12.4 cm) for 6–59 months")
+        factors.append("WHO MUAC screening rules override statistical BMI extrapolation when acute malnutrition thresholds are met")
     elif req.muac_cm is not None:
         factors.append(f"MUAC measurement ({req.muac_cm:.1f} cm) used by MUAC-assisted model")
 
@@ -276,7 +278,7 @@ def assess(req: AssessRequest) -> AssessResponse:
     if muac_override is not None:
         who_status = "Underweight"
         risk_tier = "NEEDS_ASSESSMENT"
-        confidence = round(max(float(max(ordered_probs.values())), 0.95), 4)
+        confidence = 1.0
         low_confidence_flag = False
         ref_std = f"{ref_std} + WHO MUAC {muac_override} Threshold"
         guidance = GUIDANCE_TEMPLATES[f"{muac_override}_OVERRIDE"]
