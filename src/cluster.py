@@ -38,6 +38,7 @@ def _largest_remainder_percentages(counts: list[int]) -> list[int]:
 def _describe_cluster(stats: dict[str, Any], idx: int) -> tuple[str, str, str, str]:
     """Assign deterministic, non-diagnostic cluster title, description, focus, and risk_tier."""
     mean_age_yr = float(stats["mean_age_years"])
+    mean_bmi = float(stats["mean_bmi"])
     mean_nz = float(stats["mean_nutrition_z"])
     mean_diet = float(stats["mean_diet_num"])
     mean_wealth = float(stats["mean_wealth"])
@@ -50,11 +51,17 @@ def _describe_cluster(stats: dict[str, Any], idx: int) -> tuple[str, str, str, s
         )
         focus = "Priority follow-up screening"
         risk_tier = "NEEDS_ASSESSMENT" if mean_nz < -0.5 or mean_diet < 1.8 else "AT_RISK"
-    elif mean_nz >= 1.5:
-        title = "Elevated BMI / Overnutrition Risk"
+    elif mean_bmi >= 30.0 or mean_age_yr >= 45.0:
+        title = "Elevated BMI / Obesity Risk – Older Adults"
         desc = (
-            "Predominantly adult cohort exhibiting elevated BMI-for-age / nutrition z-scores "
-            "and higher metabolic screening need."
+            "Older adult cohort exhibiting elevated BMI and higher metabolic screening need."
+        )
+        focus = "Balanced diet & clinical follow-up"
+        risk_tier = "AT_RISK"
+    elif mean_bmi >= 25.0 or mean_nz >= 1.5:
+        title = "Early Overweight Transition – Mixed Adults"
+        desc = (
+            "Mid-age mixed cohort with moderately elevated BMI and emerging overnutrition screening need."
         )
         focus = "Balanced diet & activity counseling"
         risk_tier = "AT_RISK"
@@ -143,9 +150,11 @@ def build_community_patterns() -> dict[str, Any]:
     shares_by_filter = {f: _largest_remainder_percentages(raw_counts[f]) for f in filter_masks}
 
     clusters_out: list[dict[str, Any]] = []
+    seen_titles: set[str] = set()
     for i, cid in enumerate(cluster_ids):
         sub_w = work[work["cluster_id"] == cid]
-        mean_who_z = round(float(sub_w["who_zscore"].mean()), 3) if sub_w["who_zscore"].notna().any() else None
+        who_z_coverage = float(sub_w["who_zscore"].notna().mean()) if len(sub_w) > 0 else 0.0
+        mean_who_z = round(float(sub_w["who_zscore"].mean()), 3) if who_z_coverage >= 0.20 else None
         stats = {
             "mean_age_years": round(float(sub_w["age_years"].mean()), 2),
             "mean_bmi": round(float(sub_w["bmi"].mean()), 2),
@@ -155,6 +164,9 @@ def build_community_patterns() -> dict[str, Any]:
             "mean_wealth": float(sub_w["wealth_quintile"].mean()) if sub_w["wealth_quintile"].notna().any() else 3.0,
         }
         title, desc, focus, risk_tier = _describe_cluster(stats, i)
+        if title in seen_titles:
+            title = f"{title} (Group {cid + 1})"
+        seen_titles.add(title)
         cluster_shares = {f: shares_by_filter[f][i] for f in filter_masks}
         cluster_counts = {f: raw_counts[f][i] for f in filter_masks}
         tags = ["all"] + [f for f in ("rural", "urban", "under5") if cluster_shares[f] > 0]

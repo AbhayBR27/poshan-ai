@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-23T07:14:09.914136+00:00",
+  "generated_at_utc": "2026-12-23T07:34:42.950202+00:00",
   "leakage_checks": {
     "malnutrition_csv_excluded": true,
     "height_weight_excluded_from_features": true,
@@ -39,12 +39,12 @@
         "61-228m": 0.0239,
         ">228m": 0.4851
       },
-      "multiplier_alpha": 0.7,
+      "multiplier_alpha": 0.5,
       "class_multipliers": {
-        "Normal": 1.7344,
-        "Obese": 2.4325,
-        "Overweight": 2.7203,
-        "Underweight": 13.4724
+        "Normal": 1.4819,
+        "Obese": 1.8869,
+        "Overweight": 2.0438,
+        "Underweight": 4.0
       },
       "holdouts": {
         "nhanes_2021_2023": {
@@ -53,15 +53,15 @@
           "mae": 4.9023,
           "r2": 0.3186,
           "interval_80pct_coverage": 0.7798,
-          "accuracy": 0.4669,
-          "macro_f1": 0.3523,
+          "accuracy": 0.4735,
+          "macro_f1": 0.3441,
           "recall_by_class": {
-            "Underweight": 0.0224,
-            "Normal": 0.5374,
-            "Overweight": 0.3135,
-            "Obese": 0.5372
+            "Underweight": 0.0,
+            "Normal": 0.5705,
+            "Overweight": 0.2741,
+            "Obese": 0.5549
           },
-          "bmi_vs_clf_agreement": 0.5796,
+          "bmi_vs_clf_agreement": 0.5564,
           "ece": 0.0132
         },
         "dhs_unseen_clusters": {
@@ -70,15 +70,15 @@
           "mae": 2.4469,
           "r2": 0.4695,
           "interval_80pct_coverage": 0.789,
-          "accuracy": 0.5956,
-          "macro_f1": 0.2622,
+          "accuracy": 0.7492,
+          "macro_f1": 0.2495,
           "recall_by_class": {
-            "Underweight": 0.2091,
-            "Normal": 0.7551,
-            "Overweight": 0.0769,
-            "Obese": 0.0282
+            "Underweight": 0.0091,
+            "Normal": 0.9858,
+            "Overweight": 0.0559,
+            "Obese": 0.0141
           },
-          "bmi_vs_clf_agreement": 0.7209,
+          "bmi_vs_clf_agreement": 0.9381,
           "ece": 0.0322
         },
         "combined_holdout": {
@@ -87,15 +87,15 @@
           "mae": 4.5739,
           "r2": 0.3844,
           "interval_80pct_coverage": 0.7811,
-          "accuracy": 0.4841,
-          "macro_f1": 0.376,
+          "accuracy": 0.5104,
+          "macro_f1": 0.363,
           "recall_by_class": {
-            "Underweight": 0.1066,
-            "Normal": 0.5913,
-            "Overweight": 0.3,
-            "Obese": 0.5254
+            "Underweight": 0.0041,
+            "Normal": 0.6735,
+            "Overweight": 0.2616,
+            "Obese": 0.5424
           },
-          "bmi_vs_clf_agreement": 0.5985,
+          "bmi_vs_clf_agreement": 0.6074,
           "ece": 0.0152
         }
       },
@@ -106,15 +106,15 @@
           "mae": 1.6808,
           "r2": 0.0144,
           "interval_80pct_coverage": 0.7506,
-          "accuracy": 0.6715,
-          "macro_f1": 0.2395,
+          "accuracy": 0.8082,
+          "macro_f1": 0.2329,
           "recall_by_class": {
-            "Underweight": 0.32,
-            "Normal": 0.8059,
+            "Underweight": 0.02,
+            "Normal": 0.997,
             "Overweight": 0.0,
             "Obese": 0.0
           },
-          "bmi_vs_clf_agreement": 0.7938,
+          "bmi_vs_clf_agreement": 0.994,
           "ece": 0.0104
         },
         "age_5_19": {
@@ -123,15 +123,15 @@
           "mae": 3.8127,
           "r2": 0.2644,
           "interval_80pct_coverage": 0.738,
-          "accuracy": 0.569,
-          "macro_f1": 0.1939,
+          "accuracy": 0.5713,
+          "macro_f1": 0.1848,
           "recall_by_class": {
-            "Underweight": 0.0217,
-            "Normal": 0.9952,
-            "Overweight": 0.0025,
-            "Obese": 0.004
+            "Underweight": 0.0,
+            "Normal": 1.0,
+            "Overweight": 0.0,
+            "Obese": 0.006
           },
-          "bmi_vs_clf_agreement": 0.3738,
+          "bmi_vs_clf_agreement": 0.3751,
           "ece": 0.041
         },
         "adult_20_59": {
@@ -140,15 +140,15 @@
           "mae": 5.399,
           "r2": 0.1482,
           "interval_80pct_coverage": 0.7943,
-          "accuracy": 0.4464,
-          "macro_f1": 0.3399,
+          "accuracy": 0.4827,
+          "macro_f1": 0.3383,
           "recall_by_class": {
-            "Underweight": 0.0756,
-            "Normal": 0.3977,
-            "Overweight": 0.2389,
-            "Obese": 0.6799
+            "Underweight": 0.0,
+            "Normal": 0.5341,
+            "Overweight": 0.1882,
+            "Obese": 0.6951
           },
-          "bmi_vs_clf_agreement": 0.5919,
+          "bmi_vs_clf_agreement": 0.5956,
           "ece": 0.0171
         },
         "senior_60plus": {
@@ -157,15 +157,15 @@
           "mae": 4.8573,
           "r2": 0.0374,
           "interval_80pct_coverage": 0.8057,
-          "accuracy": 0.4137,
-          "macro_f1": 0.2399,
+          "accuracy": 0.4107,
+          "macro_f1": 0.2392,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 0.0091,
-            "Overweight": 0.5185,
-            "Obese": 0.5796
+            "Normal": 0.0136,
+            "Overweight": 0.4762,
+            "Obese": 0.6063
           },
-          "bmi_vs_clf_agreement": 0.7303,
+          "bmi_vs_clf_agreement": 0.6943,
           "ece": 0.0026
         },
         "MALE": {
@@ -174,15 +174,15 @@
           "mae": 4.2696,
           "r2": 0.4006,
           "interval_80pct_coverage": 0.7874,
-          "accuracy": 0.4596,
-          "macro_f1": 0.3744,
+          "accuracy": 0.4827,
+          "macro_f1": 0.3628,
           "recall_by_class": {
-            "Underweight": 0.1538,
-            "Normal": 0.5541,
-            "Overweight": 0.4783,
-            "Obese": 0.3484
+            "Underweight": 0.0128,
+            "Normal": 0.6224,
+            "Overweight": 0.4316,
+            "Obese": 0.3891
           },
-          "bmi_vs_clf_agreement": 0.5668,
+          "bmi_vs_clf_agreement": 0.5651,
           "ece": 0.0102
         },
         "FEMALE": {
@@ -191,15 +191,15 @@
           "mae": 4.7994,
           "r2": 0.3738,
           "interval_80pct_coverage": 0.7764,
-          "accuracy": 0.5022,
-          "macro_f1": 0.3591,
+          "accuracy": 0.5309,
+          "macro_f1": 0.344,
           "recall_by_class": {
-            "Underweight": 0.0843,
-            "Normal": 0.616,
-            "Overweight": 0.1413,
-            "Obese": 0.6603
+            "Underweight": 0.0,
+            "Normal": 0.7073,
+            "Overweight": 0.1104,
+            "Obese": 0.6592
           },
-          "bmi_vs_clf_agreement": 0.622,
+          "bmi_vs_clf_agreement": 0.6388,
           "ece": 0.0196
         },
         "Rural": {
@@ -208,15 +208,15 @@
           "mae": 2.2092,
           "r2": 0.4393,
           "interval_80pct_coverage": 0.8079,
-          "accuracy": 0.6018,
-          "macro_f1": 0.2197,
+          "accuracy": 0.7837,
+          "macro_f1": 0.2275,
           "recall_by_class": {
-            "Underweight": 0.2459,
-            "Normal": 0.7411,
+            "Underweight": 0.0164,
+            "Normal": 0.9951,
             "Overweight": 0.0,
             "Obese": 0.0
           },
-          "bmi_vs_clf_agreement": 0.7265,
+          "bmi_vs_clf_agreement": 0.9885,
           "ece": 0.0307
         },
         "Urban": {
@@ -225,15 +225,15 @@
           "mae": 4.7806,
           "r2": 0.3449,
           "interval_80pct_coverage": 0.7787,
-          "accuracy": 0.4738,
-          "macro_f1": 0.3652,
+          "accuracy": 0.4865,
+          "macro_f1": 0.3509,
           "recall_by_class": {
-            "Underweight": 0.0601,
-            "Normal": 0.5637,
-            "Overweight": 0.3093,
-            "Obese": 0.531
+            "Underweight": 0.0,
+            "Normal": 0.6141,
+            "Overweight": 0.2697,
+            "Obese": 0.5481
           },
-          "bmi_vs_clf_agreement": 0.5873,
+          "bmi_vs_clf_agreement": 0.5741,
           "ece": 0.0147
         }
       },
@@ -261,15 +261,15 @@
           "mae": 3.9536,
           "r2": 0.2678,
           "interval_80pct_coverage": 0.7321,
-          "accuracy": 0.5457,
-          "macro_f1": 0.191,
+          "accuracy": 0.5477,
+          "macro_f1": 0.1799,
           "recall_by_class": {
-            "Underweight": 0.0263,
-            "Normal": 0.9955,
-            "Overweight": 0.0026,
-            "Obese": 0.004
+            "Underweight": 0.0,
+            "Normal": 1.0,
+            "Overweight": 0.0,
+            "Obese": 0.0061
           },
-          "bmi_vs_clf_agreement": 0.3225,
+          "bmi_vs_clf_agreement": 0.3235,
           "ece": 0.0411
         },
         "adult_20_59": {
@@ -278,15 +278,15 @@
           "mae": 5.8723,
           "r2": 0.0429,
           "interval_80pct_coverage": 0.7879,
-          "accuracy": 0.421,
-          "macro_f1": 0.2879,
+          "accuracy": 0.4388,
+          "macro_f1": 0.2931,
           "recall_by_class": {
-            "Underweight": 0.0299,
-            "Normal": 0.2086,
-            "Overweight": 0.25,
-            "Obese": 0.6999
+            "Underweight": 0.0,
+            "Normal": 0.3085,
+            "Overweight": 0.1976,
+            "Obese": 0.7163
           },
-          "bmi_vs_clf_agreement": 0.5695,
+          "bmi_vs_clf_agreement": 0.5395,
           "ece": 0.0145
         },
         "senior_60plus": {
@@ -295,15 +295,15 @@
           "mae": 4.8573,
           "r2": 0.0374,
           "interval_80pct_coverage": 0.8057,
-          "accuracy": 0.4137,
-          "macro_f1": 0.2399,
+          "accuracy": 0.4107,
+          "macro_f1": 0.2392,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 0.0091,
-            "Overweight": 0.5185,
-            "Obese": 0.5796
+            "Normal": 0.0136,
+            "Overweight": 0.4762,
+            "Obese": 0.6063
           },
-          "bmi_vs_clf_agreement": 0.7303,
+          "bmi_vs_clf_agreement": 0.6943,
           "ece": 0.0026
         },
         "MALE": {
@@ -312,15 +312,15 @@
           "mae": 4.4136,
           "r2": 0.3424,
           "interval_80pct_coverage": 0.7889,
-          "accuracy": 0.4605,
-          "macro_f1": 0.3585,
+          "accuracy": 0.4669,
+          "macro_f1": 0.3489,
           "recall_by_class": {
-            "Underweight": 0.0385,
-            "Normal": 0.5578,
-            "Overweight": 0.4853,
-            "Obese": 0.3511
+            "Underweight": 0.0,
+            "Normal": 0.5777,
+            "Overweight": 0.4379,
+            "Obese": 0.3921
           },
-          "bmi_vs_clf_agreement": 0.5687,
+          "bmi_vs_clf_agreement": 0.5413,
           "ece": 0.0101
         },
         "FEMALE": {
@@ -329,15 +329,15 @@
           "mae": 5.3267,
           "r2": 0.2973,
           "interval_80pct_coverage": 0.7719,
-          "accuracy": 0.4724,
-          "macro_f1": 0.3271,
+          "accuracy": 0.4793,
+          "macro_f1": 0.3189,
           "recall_by_class": {
-            "Underweight": 0.0122,
-            "Normal": 0.519,
-            "Overweight": 0.147,
-            "Obese": 0.6831
+            "Underweight": 0.0,
+            "Normal": 0.5641,
+            "Overweight": 0.1153,
+            "Obese": 0.6825
           },
-          "bmi_vs_clf_agreement": 0.5891,
+          "bmi_vs_clf_agreement": 0.5695,
           "ece": 0.0164
         },
         "Rural": {
@@ -349,15 +349,15 @@
           "mae": 4.9023,
           "r2": 0.3186,
           "interval_80pct_coverage": 0.7798,
-          "accuracy": 0.4669,
-          "macro_f1": 0.3523,
+          "accuracy": 0.4735,
+          "macro_f1": 0.3441,
           "recall_by_class": {
-            "Underweight": 0.0224,
-            "Normal": 0.5374,
-            "Overweight": 0.3135,
-            "Obese": 0.5372
+            "Underweight": 0.0,
+            "Normal": 0.5705,
+            "Overweight": 0.2741,
+            "Obese": 0.5549
           },
-          "bmi_vs_clf_agreement": 0.5796,
+          "bmi_vs_clf_agreement": 0.5564,
           "ece": 0.0132
         }
       }

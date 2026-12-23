@@ -49,9 +49,9 @@
     },
     {
       "cluster_id": 1,
-      "title": "Elevated BMI / Overnutrition Risk",
-      "description": "Predominantly adult cohort exhibiting elevated BMI-for-age / nutrition z-scores and higher metabolic screening need.",
-      "focus": "Balanced diet & activity counseling",
+      "title": "Elevated BMI / Obesity Risk \u2013 Older Adults",
+      "description": "Older adult cohort exhibiting elevated BMI and higher metabolic screening need.",
+      "focus": "Balanced diet & clinical follow-up",
       "risk_tier": "AT_RISK",
       "tags": [
         "all",
@@ -73,7 +73,7 @@
       "centroid_summary": {
         "mean_age_years": 59.38,
         "mean_bmi": 33.16,
-        "mean_who_zscore": 6.478,
+        "mean_who_zscore": null,
         "mean_nutrition_z": 3.512
       }
     },
@@ -110,8 +110,8 @@
     },
     {
       "cluster_id": 0,
-      "title": "Elevated BMI / Overnutrition Risk",
-      "description": "Predominantly adult cohort exhibiting elevated BMI-for-age / nutrition z-scores and higher metabolic screening need.",
+      "title": "Early Overweight Transition \u2013 Mixed Adults",
+      "description": "Mid-age mixed cohort with moderately elevated BMI and emerging overnutrition screening need.",
       "focus": "Balanced diet & activity counseling",
       "risk_tier": "AT_RISK",
       "tags": [

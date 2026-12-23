@@ -172,6 +172,31 @@ def _subgroup_fairness_audit(
     return {name: _evaluate_track(track_bundle, df_eval[mask], lms_tables) for name, mask in masks.items()}
 
 
+def _tune_class_multipliers(
+    y_cls_fit: np.ndarray,
+    cal_probs: np.ndarray,
+    y_cls_cal: np.ndarray,
+    classes: list[str],
+) -> tuple[float, np.ndarray]:
+    """Tune capped prior-adjusted decision multipliers strictly on cal_df to maximize Macro-F1."""
+    counts = pd.Series(y_cls_fit).value_counts()
+    priors = np.array([max(int(counts.get(c, 1)), 1) / len(y_cls_fit) for c in classes], dtype=float)
+
+    best_alpha = 0.0
+    best_f1 = -1.0
+    best_multipliers = np.ones(len(classes), dtype=float)
+    class_arr = np.array(classes)
+    for alpha in np.linspace(0.0, 0.5, 11):
+        mult = np.minimum(1.0 / (priors ** float(alpha)), 4.0)
+        pred_cls = class_arr[np.argmax(cal_probs * mult, axis=1)]
+        macro_f1 = float(f1_score(y_cls_cal, pred_cls, average="macro", zero_division=0))
+        if macro_f1 > best_f1:
+            best_f1 = macro_f1
+            best_alpha = float(alpha)
+            best_multipliers = mult
+    return best_alpha, best_multipliers
+
+
 def _train_single_track(
     train_df: pd.DataFrame,
     features: list[str],
@@ -245,24 +270,9 @@ def _train_single_track(
         else:
             cqr_margins_by_band[band] = cqr_margin_global
 
-    # Tune prior-adjusted decision multipliers strictly on cal_df to maximize Macro-F1
     cal_probs = status_clf.predict_proba(X_cal)
     classes = list(status_clf.classes_)
-    counts = pd.Series(y_cls_fit).value_counts()
-    priors = np.array([max(int(counts.get(c, 1)), 1) / len(y_cls_fit) for c in classes], dtype=float)
-
-    best_alpha = 0.0
-    best_f1 = -1.0
-    best_multipliers = np.ones(len(classes), dtype=float)
-    class_arr = np.array(classes)
-    for alpha in np.linspace(0.0, 1.0, 21):
-        mult = 1.0 / (priors ** float(alpha))
-        pred_cls = class_arr[np.argmax(cal_probs * mult, axis=1)]
-        macro_f1 = float(f1_score(y_cls_cal, pred_cls, average="macro", zero_division=0))
-        if macro_f1 > best_f1:
-            best_f1 = macro_f1
-            best_alpha = float(alpha)
-            best_multipliers = mult
+    best_alpha, best_multipliers = _tune_class_multipliers(y_cls_fit, cal_probs, y_cls_cal, classes)
 
     return {
         "features": features,
