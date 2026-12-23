@@ -152,6 +152,7 @@ def build_community_patterns() -> dict[str, Any]:
     clusters_out: list[dict[str, Any]] = []
     seen_titles: set[str] = set()
     for i, cid in enumerate(cluster_ids):
+        sub_df = df[df["cluster_id"] == cid]
         sub_w = work[work["cluster_id"] == cid]
         who_z_coverage = float(sub_w["who_zscore"].notna().mean()) if len(sub_w) > 0 else 0.0
         mean_who_z = round(float(sub_w["who_zscore"].mean()), 3) if who_z_coverage >= 0.20 else None
@@ -167,6 +168,35 @@ def build_community_patterns() -> dict[str, Any]:
         if title in seen_titles:
             title = f"{title} (Group {cid + 1})"
         seen_titles.add(title)
+
+        # Real descriptive shares computed directly from the clustered dataset
+        diet_series = sub_df["dietary_diversity"].dropna()
+        diet_counts = [
+            int((diet_series == "Low").sum()),
+            int((diet_series == "Medium").sum()),
+            int((diet_series == "High").sum()),
+        ]
+        diet_pct_vals = _largest_remainder_percentages(diet_counts)
+        dietary_diversity_pct = {
+            "Low": diet_pct_vals[0],
+            "Medium": diet_pct_vals[1],
+            "High": diet_pct_vals[2],
+        }
+
+        status_series = sub_df["who_status"].dropna() if "who_status" in sub_df.columns else pd.Series([], dtype=object)
+        bmi_risk_pct = (
+            round(float((status_series != "Normal").mean() * 100.0), 1)
+            if len(status_series) > 0
+            else None
+        )
+
+        if risk_tier == "NORMAL":
+            action_category = "Maintain Outreach"
+        elif stats["mean_bmi"] >= 30.0 or risk_tier == "NEEDS_ASSESSMENT":
+            action_category = "Further Assessment"
+        else:
+            action_category = "Nutrition Education"
+
         cluster_shares = {f: shares_by_filter[f][i] for f in filter_masks}
         cluster_counts = {f: raw_counts[f][i] for f in filter_masks}
         tags = ["all"] + [f for f in ("rural", "urban", "under5") if cluster_shares[f] > 0]
@@ -178,9 +208,12 @@ def build_community_patterns() -> dict[str, Any]:
                 "description": desc,
                 "focus": focus,
                 "risk_tier": risk_tier,
+                "action_category": action_category,
                 "tags": tags,
                 "shares": cluster_shares,
                 "counts": cluster_counts,
+                "dietary_diversity_pct": dietary_diversity_pct,
+                "bmi_risk_pct": bmi_risk_pct,
                 "centroid_summary": {
                     "mean_age_years": stats["mean_age_years"],
                     "mean_bmi": stats["mean_bmi"],

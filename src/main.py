@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import os
 import sys
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
@@ -11,7 +15,8 @@ from typing import Any, Literal
 import joblib
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 if __package__ is None or __package__ == "":
@@ -28,7 +33,13 @@ from src.config import (
     WHO_LMS_PATH,
     WHO_TO_RISK_TIER,
 )
-from src.who_lms import compute_who_bmifa_zscore, load_who_lms
+from src.who_lms import (
+    classify_who_status,
+    compute_who_0_24m_extra_zscores,
+    compute_who_bmifa_zscore,
+    load_who_0_24m_tables,
+    load_who_lms,
+)
 
 
 class AssessRequest(BaseModel):
@@ -38,6 +49,9 @@ class AssessRequest(BaseModel):
     region: str = Field(..., min_length=1)
     dietary_diversity: Literal["Low", "Medium", "High"]
 
+    weight_kg: float | None = None
+    height_cm: float | None = None
+    head_circumference_cm: float | None = None
     muac_cm: float | None = None
     wealth_quintile: int | None = Field(default=None, ge=1, le=5)
     household_size: int | None = Field(default=None, ge=1, le=50)
@@ -47,13 +61,17 @@ class AssessRequest(BaseModel):
     activity_level: Literal["Low", "Moderate", "High"] | None = None
 
 
+AssessmentRequest = AssessRequest
+
+
 class AssessResponse(BaseModel):
-    source: Literal["AI_MODEL"]
-    model_track: Literal["standard", "muac_assisted"]
+    source: Literal["AI_MODEL", "WHO_DIRECT"]
+    model_track: Literal["standard", "muac_assisted", "direct_who"]
     predicted_bmi: float
     bmi_interval_80pct: list[float]
     metric_label: str
     who_zscore: float | None
+    extra_zscores: dict[str, float | None] | None = None
     who_status: Literal["Underweight", "Normal", "Overweight", "Obese"]
     risk_tier: Literal["NORMAL", "AT_RISK", "NEEDS_ASSESSMENT"]
     confidence: float
@@ -68,10 +86,23 @@ class AssessResponse(BaseModel):
 class AppState:
     models_bundle: dict[str, Any] | None = None
     who_lms: dict[str, dict[str, dict[str, float]]] | None = None
+    who_0_24m: dict[str, Any] | None = None
     community_patterns: dict[str, Any] | None = None
 
 
 state = AppState()
+
+EXPECTED_KEY_HASH = os.getenv("POSHAN_API_KEY_SHA256", "").strip().lower()
+
+
+def verify_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
+    if not EXPECTED_KEY_HASH:
+        return
+    if not x_api_key:
+        raise HTTPException(status_code=401, detail="Missing X-API-Key header.")
+    provided_hash = hashlib.sha256(x_api_key.encode("utf-8")).hexdigest()
+    if not hmac.compare_digest(provided_hash, EXPECTED_KEY_HASH):
+        raise HTTPException(status_code=403, detail="Invalid API key.")
 
 
 def _load_artifacts() -> None:
@@ -79,6 +110,8 @@ def _load_artifacts() -> None:
         state.models_bundle = joblib.load(MODELS_PATH)
     if state.who_lms is None:
         state.who_lms = load_who_lms(WHO_LMS_PATH)
+    if state.who_0_24m is None:
+        state.who_0_24m = load_who_0_24m_tables()
     if state.community_patterns is None:
         with open(COMMUNITY_PATTERNS_PATH, "r", encoding="utf-8") as f:
             state.community_patterns = json.load(f)
@@ -96,6 +129,22 @@ app = FastAPI(
     description="Leak-free, guardrail-enforced community nutrition screening API.",
     lifespan=lifespan,
 )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start = time.perf_counter()
+    response = await call_next(request)
+    ms = (time.perf_counter() - start) * 1000.0
+    print(f"REQ {request.method} {request.url.path} -> {response.status_code} ({ms:.0f}ms)", flush=True)
+    return response
 
 
 def _validate_physiological_bounds(req: AssessRequest) -> tuple[float, float]:
@@ -119,6 +168,32 @@ def _validate_physiological_bounds(req: AssessRequest) -> tuple[float, float]:
             )
         age_years = float(req.age)
         age_months = age_years * 12.0
+
+    if req.weight_kg is not None:
+        if not np.isfinite(req.weight_kg) or req.weight_kg < 0.5 or req.weight_kg > 300.0:
+            raise HTTPException(
+                status_code=422,
+                detail="Physiological OOD: weight_kg must be within [0.5, 300.0] kg.",
+            )
+
+    if req.height_cm is not None:
+        if not np.isfinite(req.height_cm) or req.height_cm < 30.0 or req.height_cm > 250.0:
+            raise HTTPException(
+                status_code=422,
+                detail="Physiological OOD: height_cm must be within [30.0, 250.0] cm.",
+            )
+
+    if req.head_circumference_cm is not None:
+        if age_months > 24.0:
+            raise HTTPException(
+                status_code=422,
+                detail="Physiological OOD: head_circumference_cm is only applicable for ages 0–24 months.",
+            )
+        if not np.isfinite(req.head_circumference_cm) or req.head_circumference_cm < 20.0 or req.head_circumference_cm > 65.0:
+            raise HTTPException(
+                status_code=422,
+                detail="Physiological OOD: head_circumference_cm must be within [20.0, 65.0] cm.",
+            )
 
     if req.muac_cm is not None:
         if not np.isfinite(req.muac_cm) or req.muac_cm <= 5.0 or req.muac_cm > 65.0:
@@ -163,8 +238,13 @@ def _build_key_factors(
     req: AssessRequest,
     age_months: float,
     muac_override: str | None,
+    direct_who: bool = False,
 ) -> list[str]:
     factors: list[str] = []
+    if direct_who:
+        factors.append("Exact direct measurement")
+        if age_months < 24.0:
+            factors.append("WHO 0–24m recumbent length basis (±0.7 cm if measured standing)")
     if muac_override == "SAM":
         factors.append(f"MUAC {req.muac_cm:.1f} cm is below the WHO SAM threshold (< 11.5 cm) for 6–59 months")
         factors.append("WHO MUAC screening rules override statistical BMI extrapolation when acute malnutrition thresholds are met")
@@ -172,7 +252,7 @@ def _build_key_factors(
         factors.append(f"MUAC {req.muac_cm:.1f} cm falls in the WHO MAM range (11.5–12.4 cm) for 6–59 months")
         factors.append("WHO MUAC screening rules override statistical BMI extrapolation when acute malnutrition thresholds are met")
     elif req.muac_cm is not None:
-        factors.append(f"MUAC measurement ({req.muac_cm:.1f} cm) used by MUAC-assisted model")
+        factors.append(f"MUAC measurement ({req.muac_cm:.1f} cm) used by {'direct+MUAC' if direct_who else 'MUAC-assisted model'}")
 
     factors.append(f"{req.dietary_diversity} dietary diversity reported")
 
@@ -191,7 +271,8 @@ def _build_key_factors(
     return factors[:4]
 
 
-@app.get("/health")
+@app.api_route("/", methods=["GET", "HEAD"])
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health() -> dict[str, Any]:
     _load_artifacts()
     assert state.models_bundle is not None and state.who_lms is not None
@@ -203,20 +284,79 @@ def health() -> dict[str, Any]:
         "who_lms_months_loaded": len(state.who_lms["MALE"]),
     }
 
-
-@app.get("/community-patterns")
+@app.get("/community-patterns", dependencies=[Depends(verify_api_key)])
 def community_patterns() -> dict[str, Any]:
     _load_artifacts()
     assert state.community_patterns is not None
     return state.community_patterns
 
 
-@app.post("/assess", response_model=AssessResponse)
+@app.post("/assess", response_model=AssessResponse, dependencies=[Depends(verify_api_key)])
 def assess(req: AssessRequest) -> AssessResponse:
     _load_artifacts()
     assert state.models_bundle is not None and state.who_lms is not None
 
     age_months, age_years = _validate_physiological_bounds(req)
+
+    # Check deterministic WHO child MUAC safety override (6-59 months)
+    muac_override: str | None = None
+    if req.muac_cm is not None and 6.0 <= age_months < 60.0:
+        if req.muac_cm < 11.5:
+            muac_override = "SAM"
+        elif req.muac_cm < 12.5:
+            muac_override = "MAM"
+
+    # Mode 1: Direct WHO Anthropometric Screening (weight_kg AND height_cm both provided)
+    if req.weight_kg is not None and req.height_cm is not None:
+        bmi = float(req.weight_kg) / ((float(req.height_cm) / 100.0) ** 2)
+        bmi_rounded = round(bmi, 2)
+        who_status_direct, raw_z, ref_std = classify_who_status(bmi, age_months, req.sex, state.who_lms)
+        who_zscore = round(raw_z, 3) if raw_z is not None else None
+        extra_zscores = compute_who_0_24m_extra_zscores(
+            sex=req.sex,
+            age_months=age_months,
+            weight_kg=req.weight_kg,
+            height_cm=req.height_cm,
+            head_circumference_cm=req.head_circumference_cm,
+            extra_tables=state.who_0_24m,
+        )
+
+        if muac_override is not None:
+            who_status = "Underweight"
+            risk_tier = "NEEDS_ASSESSMENT"
+            ref_std = f"{ref_std} + WHO MUAC {muac_override} Threshold"
+            guidance = GUIDANCE_TEMPLATES[f"{muac_override}_OVERRIDE"]
+        else:
+            who_status = who_status_direct
+            if who_status in ("Underweight", "Obese") or (
+                who_zscore is not None and (who_zscore < -2.0 or who_zscore > 2.0)
+            ):
+                risk_tier = "NEEDS_ASSESSMENT"
+            else:
+                risk_tier = WHO_TO_RISK_TIER[who_status]
+            guidance = GUIDANCE_TEMPLATES[who_status]
+
+        ordered_probs = {cls: (1.0 if cls == who_status else 0.0) for cls in WHO_CLASSES}
+        return AssessResponse(
+            source="WHO_DIRECT",
+            model_track="direct_who",
+            predicted_bmi=bmi_rounded,
+            bmi_interval_80pct=[bmi_rounded, bmi_rounded],
+            metric_label="Measured BMI (kg/m²)",
+            who_zscore=who_zscore,
+            extra_zscores=extra_zscores,
+            who_status=who_status,  # type: ignore[arg-type]
+            risk_tier=risk_tier,  # type: ignore[arg-type]
+            confidence=1.0,
+            low_confidence_flag=False,
+            class_probabilities=ordered_probs,
+            reference_standard=ref_std,
+            key_factors=_build_key_factors(req, age_months, muac_override, direct_who=True),
+            guidance=guidance,
+            disclaimer=DISCLAIMER_TEXT,
+        )
+
+    # Modes 2 & 3: Leak-free ML Tracks (never receive weight_kg, height_cm, or head_circumference_cm)
     track_name: Literal["standard", "muac_assisted"] = (
         "muac_assisted" if req.muac_cm is not None else "standard"
     )
@@ -267,14 +407,6 @@ def assess(req: AssessRequest) -> AssessResponse:
     )
     ref_std = _reference_standard_for_age(age_months)
 
-    # Check deterministic WHO child MUAC safety override (6-59 months)
-    muac_override: str | None = None
-    if req.muac_cm is not None and 6.0 <= age_months < 60.0:
-        if req.muac_cm < 11.5:
-            muac_override = "SAM"
-        elif req.muac_cm < 12.5:
-            muac_override = "MAM"
-
     if muac_override is not None:
         who_status = "Underweight"
         risk_tier = "NEEDS_ASSESSMENT"
@@ -288,15 +420,24 @@ def assess(req: AssessRequest) -> AssessResponse:
         }
         who_status = max(adjusted_scores, key=adjusted_scores.get)  # type: ignore[arg-type]
         confidence = round(float(ordered_probs[who_status]), 4)
-        if confidence < LOW_CONFIDENCE_THRESHOLD:
-            low_confidence_flag = True
-            base_tier = WHO_TO_RISK_TIER[who_status]
-            risk_tier = "AT_RISK" if base_tier == "NORMAL" else base_tier
-            guidance = GUIDANCE_TEMPLATES["LOW_CONFIDENCE"]
+        low_confidence_flag = confidence < LOW_CONFIDENCE_THRESHOLD
+
+        if track_name == "standard":
+            # Never escalate unmeasured Track 1 estimates to NEEDS_ASSESSMENT
+            if low_confidence_flag or who_status in ("Underweight", "Obese"):
+                risk_tier = "AT_RISK"
+                guidance = GUIDANCE_TEMPLATES["ESTIMATE_ONLY"]
+            else:
+                risk_tier = WHO_TO_RISK_TIER[who_status]
+                guidance = GUIDANCE_TEMPLATES[who_status]
         else:
-            low_confidence_flag = False
-            risk_tier = WHO_TO_RISK_TIER[who_status]
-            guidance = GUIDANCE_TEMPLATES[who_status]
+            # Track 2 (muac_assisted): NEEDS_ASSESSMENT only if high confidence and Underweight/Obese
+            if low_confidence_flag:
+                risk_tier = "AT_RISK"
+                guidance = GUIDANCE_TEMPLATES["LOW_CONFIDENCE"]
+            else:
+                risk_tier = WHO_TO_RISK_TIER[who_status]
+                guidance = GUIDANCE_TEMPLATES[who_status]
 
     return AssessResponse(
         source="AI_MODEL",
@@ -305,6 +446,7 @@ def assess(req: AssessRequest) -> AssessResponse:
         bmi_interval_80pct=[round(q10, 2), round(q90, 2)],
         metric_label="Estimated BMI (kg/m²)",
         who_zscore=who_zscore,
+        extra_zscores=None,
         who_status=who_status,  # type: ignore[arg-type]
         risk_tier=risk_tier,  # type: ignore[arg-type]
         confidence=confidence,

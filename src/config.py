@@ -101,6 +101,9 @@ GUIDANCE_TEMPLATES = {
         "Low model confidence: Screening inputs fall near category boundaries or lack anthropometric detail. "
         "Perform direct height, weight, or MUAC measurement before making nutrition decisions."
     ),
+    "ESTIMATE_ONLY": (
+        "Estimate only (no direct body measurement): add MUAC or Weight & Height before referring for clinical assessment."
+    ),
     "Underweight": (
         "Suggested: Refer for direct anthropometric check, nutrition counseling, and frequent growth follow-up."
     ),

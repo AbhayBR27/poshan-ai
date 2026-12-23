@@ -111,10 +111,55 @@ def build_who_lms_tables() -> dict[str, Any]:
     }
 
 
-def _lms_to_bmi(L: float, M: float, S: float, z: float) -> float:
+def _lms_to_value(L: float, M: float, S: float, z: float) -> float:
     if abs(L) < 1e-8:
         return M * math.exp(S * z)
     return M * ((1.0 + L * S * z) ** (1.0 / L))
+
+
+def _interpolate_lms(x_val: float, x_sorted: list[float], table: dict[float, dict[str, float]]) -> tuple[float, float, float]:
+    """Linearly interpolate (L, M, S) over sorted numeric keys (Month or Length)."""
+    if x_val <= x_sorted[0]:
+        row = table[x_sorted[0]]
+        return row["L"], row["M"], row["S"]
+    if x_val >= x_sorted[-1]:
+        row = table[x_sorted[-1]]
+        return row["L"], row["M"], row["S"]
+
+    import bisect
+
+    pos = bisect.bisect_left(x_sorted, x_val)
+    if x_sorted[pos] == x_val:
+        row = table[x_sorted[pos]]
+        return row["L"], row["M"], row["S"]
+    x_low = x_sorted[pos - 1]
+    x_high = x_sorted[pos]
+    frac = (x_val - x_low) / (x_high - x_low)
+    low = table[x_low]
+    high = table[x_high]
+    L = low["L"] + frac * (high["L"] - low["L"])
+    M = low["M"] + frac * (high["M"] - low["M"])
+    S = low["S"] + frac * (high["S"] - low["S"])
+    return L, M, S
+
+
+def _compute_lms_zscore_from_params(value: float, L: float, M: float, S: float) -> float:
+    """Compute WHO z-score from L, M, S with standard WHO Anthro |z|>3 tail adjustment."""
+    if abs(L) < 1e-8:
+        z = math.log(value / M) / S
+    else:
+        z = (((value / M) ** L) - 1.0) / (L * S)
+
+    if z > 3.0:
+        sd3pos = _lms_to_value(L, M, S, 3.0)
+        sd23pos = sd3pos - _lms_to_value(L, M, S, 2.0)
+        z = 3.0 + (value - sd3pos) / sd23pos
+    elif z < -3.0:
+        sd3neg = _lms_to_value(L, M, S, -3.0)
+        sd23neg = _lms_to_value(L, M, S, -2.0) - sd3neg
+        z = -3.0 + (value - sd3neg) / sd23neg
+
+    return float(z)
 
 
 def compute_who_bmifa_zscore(
@@ -143,23 +188,7 @@ def compute_who_bmifa_zscore(
     L = lms_low["L"] + frac * (lms_high["L"] - lms_low["L"])
     M = lms_low["M"] + frac * (lms_high["M"] - lms_low["M"])
     S = lms_low["S"] + frac * (lms_high["S"] - lms_low["S"])
-
-    if abs(L) < 1e-8:
-        z = math.log(bmi / M) / S
-    else:
-        z = (((bmi / M) ** L) - 1.0) / (L * S)
-
-    # Standard WHO Anthro tail extension for |z| > 3
-    if z > 3.0:
-        sd3pos = _lms_to_bmi(L, M, S, 3.0)
-        sd23pos = sd3pos - _lms_to_bmi(L, M, S, 2.0)
-        z = 3.0 + (bmi - sd3pos) / sd23pos
-    elif z < -3.0:
-        sd3neg = _lms_to_bmi(L, M, S, -3.0)
-        sd23neg = _lms_to_bmi(L, M, S, -2.0) - sd3neg
-        z = -3.0 + (bmi - sd3neg) / sd23neg
-
-    return float(z)
+    return _compute_lms_zscore_from_params(bmi, L, M, S)
 
 
 def classify_who_status(
@@ -259,6 +288,79 @@ def load_who_lms(path: Path = WHO_LMS_PATH) -> dict[str, dict[str, dict[str, flo
     with open(path, "r", encoding="utf-8") as f:
         payload = json.load(f)
     return payload["tables"]
+
+
+_WHO_0_24M_CSVS: dict[str, dict[str, tuple[str, str]]] = {
+    "MALE": {
+        "wfa": ("WHO-Boys-Weight-for-age-Percentiles.csv", "Month"),
+        "lfa": ("WHO-Boys-Length-for-age-Percentiles.csv", "Month"),
+        "wfl": ("WHO-Boys-Weight-for-length-Percentiles.csv", "Length"),
+        "hcfa": ("WHO-Boys-Head-Circumference-for-age-Percentiles.csv", "Month"),
+    },
+    "FEMALE": {
+        "wfa": ("WHO-Girls-Weight-for-age Percentiles.csv", "Month"),
+        "lfa": ("WHO-Girls-Length-for-age-Percentiles.csv", "Month"),
+        "wfl": ("WHO-Girls-Weight-for-length-Percentiles.csv", "Length"),
+        "hcfa": ("WHO-Girls-Head-Circumference-for-age-Percentiles.csv", "Month"),
+    },
+}
+
+
+def load_who_0_24m_tables(data_dir: Path = DATA_RAW_DIR) -> dict[str, dict[str, tuple[list[float], dict[float, dict[str, float]]]]]:
+    """Load WHO 0-24m WFA, LFA, WFL, and HCFA LMS CSV tables if present."""
+    loaded: dict[str, dict[str, tuple[list[float], dict[float, dict[str, float]]]]] = {"MALE": {}, "FEMALE": {}}
+    for sex, specs in _WHO_0_24M_CSVS.items():
+        for metric, (filename, key_col) in specs.items():
+            csv_path = data_dir / filename
+            if not csv_path.exists():
+                continue
+            df = pd.read_csv(csv_path)
+            if not {key_col, "L", "M", "S"}.issubset(df.columns):
+                continue
+            table: dict[float, dict[str, float]] = {}
+            for _, r in df.iterrows():
+                table[float(r[key_col])] = {
+                    "L": float(r["L"]),
+                    "M": float(r["M"]),
+                    "S": float(r["S"]),
+                }
+            loaded[sex][metric] = (sorted(table.keys()), table)
+    return loaded
+
+
+def compute_who_0_24m_extra_zscores(
+    sex: str,
+    age_months: float,
+    weight_kg: float | None,
+    height_cm: float | None,
+    head_circumference_cm: float | None,
+    extra_tables: dict[str, dict[str, tuple[list[float], dict[float, dict[str, float]]]]] | None,
+) -> dict[str, float | None] | None:
+    """Compute WAZ, LAZ, WLZ, and HCZ for 0 <= age_months <= 24 when WHO 0-24m tables exist."""
+    if extra_tables is None or age_months < 0 or age_months > 24.0:
+        return None
+    sex_tables = extra_tables.get(sex.upper(), {})
+    if not sex_tables:
+        return None
+
+    def _calc(metric: str, x_val: float | None, y_val: float | None) -> float | None:
+        if x_val is None or y_val is None or metric not in sex_tables:
+            return None
+        keys, tbl = sex_tables[metric]
+        if x_val < keys[0] or x_val > keys[-1]:
+            return None
+        L, M, S = _interpolate_lms(x_val, keys, tbl)
+        return round(_compute_lms_zscore_from_params(y_val, L, M, S), 3)
+
+    out = {
+        "waz": _calc("wfa", age_months, weight_kg),
+        "laz": _calc("lfa", age_months, height_cm),
+        "wlz": _calc("wfl", height_cm, weight_kg),
+        "hcz": _calc("hcfa", age_months, head_circumference_cm),
+    }
+    if all(v is None for v in out.values()):
+        return None
+    return out
 
 
 def main() -> None:

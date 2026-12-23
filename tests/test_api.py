@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -228,6 +229,11 @@ def test_community_patterns_unique_titles_and_adult_zscore_null(client: TestClie
     for c in data["clusters"]:
         if c["shares"]["under5"] == 0 and c["centroid_summary"]["mean_age_years"] > 45:
             assert c["centroid_summary"]["mean_who_zscore"] is None
+        diet_pct = c["dietary_diversity_pct"]
+        assert set(diet_pct.keys()) == {"Low", "Medium", "High"}
+        assert sum(diet_pct.values()) == 100
+        assert 0.0 <= c["bmi_risk_pct"] <= 100.0
+        assert c["action_category"] in {"Further Assessment", "Nutrition Education", "Maintain Outreach"}
 
 
 def test_sam_mam_confidence_is_one_and_boundary_non_override(client: TestClient) -> None:
@@ -270,3 +276,210 @@ def test_track1_multipliers_capped_and_boundary_ages(client: TestClient) -> None
     assert client.post("/assess", json={"age": 36, "age_unit": "MONTHS", "sex": "MALE", "region": "Sundarpur Block", "dietary_diversity": "Medium", "muac_cm": 26.0}).status_code == 200
     assert client.post("/assess", json={"age": 25, "age_unit": "YEARS", "sex": "FEMALE", "region": "Rampur Sector 2", "dietary_diversity": "High", "muac_cm": 14.0}).status_code == 200
     assert client.post("/assess", json={"age": 25, "age_unit": "YEARS", "sex": "FEMALE", "region": "Rampur Sector 2", "dietary_diversity": "High", "muac_cm": 13.9}).status_code == 422
+
+
+def test_assess_direct_who_infant_with_extra_zscores_and_adult(client: TestClient) -> None:
+    infant_res = client.post(
+        "/assess",
+        json={
+            "age": 12,
+            "age_unit": "MONTHS",
+            "sex": "MALE",
+            "region": "Sundarpur Block",
+            "dietary_diversity": "Medium",
+            "weight_kg": 9.65,
+            "height_cm": 75.7,
+            "head_circumference_cm": 46.1,
+        },
+    )
+    assert infant_res.status_code == 200
+    infant = infant_res.json()
+    assert infant["source"] == "WHO_DIRECT"
+    assert infant["model_track"] == "direct_who"
+    expected_bmi = round(9.65 / ((75.7 / 100.0) ** 2), 2)
+    assert infant["predicted_bmi"] == expected_bmi
+    assert infant["bmi_interval_80pct"] == [expected_bmi, expected_bmi]
+    assert infant["confidence"] == 1.0
+    assert infant["low_confidence_flag"] is False
+    assert infant["who_status"] == "Normal"
+    assert infant["who_zscore"] is not None
+    assert "Exact direct measurement" in infant["key_factors"]
+    ez = infant["extra_zscores"]
+    assert ez is not None
+    assert set(ez.keys()) == {"waz", "laz", "wlz", "hcz"}
+    assert all(abs(ez[k]) < 0.25 for k in ("waz", "laz", "wlz", "hcz"))
+
+    adult_res = client.post(
+        "/assess",
+        json={
+            "age": 35,
+            "age_unit": "YEARS",
+            "sex": "FEMALE",
+            "region": "Rampur Sector 2",
+            "dietary_diversity": "High",
+            "weight_kg": 72.0,
+            "height_cm": 160.0,
+        },
+    )
+    assert adult_res.status_code == 200
+    adult = adult_res.json()
+    assert adult["model_track"] == "direct_who"
+    assert adult["predicted_bmi"] == 28.12
+    assert adult["who_zscore"] is None
+    assert adult["extra_zscores"] is None
+    assert adult["who_status"] == "Overweight"
+    assert adult["risk_tier"] == "AT_RISK"
+
+
+def test_assess_direct_who_with_muac_sam_override(client: TestClient) -> None:
+    res = client.post(
+        "/assess",
+        json={
+            "age": 24,
+            "age_unit": "MONTHS",
+            "sex": "FEMALE",
+            "region": "Kalyanpur Rural",
+            "dietary_diversity": "High",
+            "weight_kg": 12.0,
+            "height_cm": 86.0,
+            "muac_cm": 11.2,
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["source"] == "WHO_DIRECT"
+    assert body["model_track"] == "direct_who"
+    assert body["who_status"] == "Underweight"
+    assert body["risk_tier"] == "NEEDS_ASSESSMENT"
+    assert body["confidence"] == 1.0
+    assert "SAM" in body["reference_standard"]
+    assert body["extra_zscores"] is not None
+    assert body["extra_zscores"]["hcz"] is None
+
+
+def test_assess_single_weight_only_routes_to_ml_without_leakage(client: TestClient) -> None:
+    res = client.post(
+        "/assess",
+        json={
+            "age": 36,
+            "age_unit": "MONTHS",
+            "sex": "FEMALE",
+            "region": "Sundarpur Block",
+            "dietary_diversity": "Low",
+            "weight_kg": 14.0,
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["source"] == "AI_MODEL"
+    assert body["model_track"] == "standard"
+    assert body["extra_zscores"] is None
+
+
+@pytest.mark.parametrize(
+    "bad_anthro",
+    [
+        {"age": 12, "age_unit": "MONTHS", "sex": "MALE", "region": "Sundarpur Block", "dietary_diversity": "Medium", "weight_kg": 0.4, "height_cm": 75.0},
+        {"age": 30, "age_unit": "YEARS", "sex": "MALE", "region": "Sundarpur Block", "dietary_diversity": "Medium", "weight_kg": 301.0, "height_cm": 175.0},
+        {"age": 12, "age_unit": "MONTHS", "sex": "FEMALE", "region": "Sundarpur Block", "dietary_diversity": "Medium", "weight_kg": 9.0, "height_cm": 29.0},
+        {"age": 30, "age_unit": "YEARS", "sex": "FEMALE", "region": "Sundarpur Block", "dietary_diversity": "Medium", "weight_kg": 65.0, "height_cm": 251.0},
+        {"age": 12, "age_unit": "MONTHS", "sex": "MALE", "region": "Sundarpur Block", "dietary_diversity": "Medium", "head_circumference_cm": 19.0},
+        {"age": 12, "age_unit": "MONTHS", "sex": "MALE", "region": "Sundarpur Block", "dietary_diversity": "Medium", "head_circumference_cm": 66.0},
+        {"age": 25, "age_unit": "MONTHS", "sex": "MALE", "region": "Sundarpur Block", "dietary_diversity": "Medium", "head_circumference_cm": 48.0},
+    ],
+)
+def test_assess_direct_anthropometry_ood_422(client: TestClient, bad_anthro: dict) -> None:
+    res = client.post("/assess", json=bad_anthro)
+    assert res.status_code == 422
+
+
+def test_track1_never_escalates_to_needs_assessment(client: TestClient) -> None:
+    # Cases where Track 1 predicts Obese with low confidence must cap at AT_RISK
+    for payload in [
+        {"age": 55, "age_unit": "YEARS", "sex": "FEMALE", "region": "Urban", "dietary_diversity": "Low", "activity_level": "Low"},
+        {"age": 65, "age_unit": "YEARS", "sex": "FEMALE", "region": "Urban", "dietary_diversity": "Medium", "activity_level": "Low"},
+        {"age": 22, "age_unit": "YEARS", "sex": "MALE", "region": "Urban", "dietary_diversity": "High"},
+    ]:
+        res = client.post("/assess", json=payload)
+        assert res.status_code == 200
+        body = res.json()
+        assert body["model_track"] == "standard"
+        assert body["risk_tier"] != "NEEDS_ASSESSMENT"
+        if body["low_confidence_flag"] or body["who_status"] in ("Underweight", "Obese"):
+            assert body["risk_tier"] == "AT_RISK"
+            assert "estimate only" in body["guidance"].lower()
+
+
+def test_low_confidence_track2_never_returns_needs_assessment(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    track = state.models_bundle["tracks"]["muac_assisted"]
+    orig_clf = track["status_clf"]
+
+    class _LowConfObeseClf:
+        classes_ = orig_clf.classes_
+
+        def predict_proba(self, X):
+            # Force Obese top class but < 0.55 confidence
+            probs = {"Normal": 0.34, "Obese": 0.48, "Overweight": 0.16, "Underweight": 0.02}
+            return np.tile(np.array([probs[c] for c in orig_clf.classes_]), (len(X), 1))
+
+    monkeypatch.setitem(track, "status_clf", _LowConfObeseClf())
+    res = client.post(
+        "/assess",
+        json={
+            "age": 30,
+            "age_unit": "YEARS",
+            "sex": "FEMALE",
+            "region": "Urban",
+            "dietary_diversity": "High",
+            "muac_cm": 33.0,
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["model_track"] == "muac_assisted"
+    assert body["low_confidence_flag"] is True
+    assert body["risk_tier"] == "AT_RISK"
+
+
+def test_high_confidence_track2_obese_returns_needs_assessment(client: TestClient) -> None:
+    res = client.post(
+        "/assess",
+        json={
+            "age": 30,
+            "age_unit": "YEARS",
+            "sex": "FEMALE",
+            "region": "Urban",
+            "dietary_diversity": "High",
+            "muac_cm": 38.0,
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["model_track"] == "muac_assisted"
+    assert body["who_status"] == "Obese"
+    assert body["low_confidence_flag"] is False
+    assert body["confidence"] >= 0.55
+    assert body["risk_tier"] == "NEEDS_ASSESSMENT"
+
+
+def test_api_key_verification_when_configured(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    import src.main as main_mod
+
+    secret = "test-poshan-secret"
+    monkeypatch.setattr(main_mod, "EXPECTED_KEY_HASH", hashlib.sha256(secret.encode("utf-8")).hexdigest())
+
+    assert client.get("/health").status_code == 200
+    assert client.get("/community-patterns").status_code == 401
+    assert client.get("/community-patterns", headers={"X-API-Key": "wrong"}).status_code == 403
+    assert client.get("/community-patterns", headers={"X-API-Key": secret}).status_code == 200
+
+    payload = {
+        "age": 36,
+        "age_unit": "MONTHS",
+        "sex": "FEMALE",
+        "region": "Sundarpur Block",
+        "dietary_diversity": "Low",
+    }
+    assert client.post("/assess", json=payload).status_code == 401
+    assert client.post("/assess", json=payload, headers={"X-API-Key": "wrong"}).status_code == 403
+    assert client.post("/assess", json=payload, headers={"X-API-Key": secret}).status_code == 200
