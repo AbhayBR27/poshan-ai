@@ -1,0 +1,16 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Raw external datasets (large files >50MB)
+data/raw/
+
+# Local runtime / OS artifacts
+.github/modernize/.runtime/
+.DS_Store
+Thumbs.db
+*.log

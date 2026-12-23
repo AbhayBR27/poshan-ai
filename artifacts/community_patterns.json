@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.1",
+  "k": 4,
+  "silhouette_score": 0.2652,
+  "total_records": 37007,
+  "filters": [
+    "all",
+    "rural",
+    "urban",
+    "under5"
+  ],
+  "filter_totals": {
+    "all": 37007,
+    "rural": 4197,
+    "urban": 32810,
+    "under5": 4416
+  },
+  "clusters": [
+    {
+      "cluster_id": 2,
+      "title": "Low Dietary Diversity & Lower Wealth",
+      "description": "Households with constrained wealth quintiles and lower dietary variety across mixed regions.",
+      "focus": "Local nutrition workshops & support",
+      "risk_tier": "AT_RISK",
+      "tags": [
+        "all",
+        "rural",
+        "urban",
+        "under5"
+      ],
+      "shares": {
+        "all": 32,
+        "rural": 68,
+        "urban": 28,
+        "under5": 56
+      },
+      "counts": {
+        "all": 12018,
+        "rural": 2873,
+        "urban": 9145,
+        "under5": 2485
+      },
+      "centroid_summary": {
+        "mean_age_years": 17.52,
+        "mean_bmi": 20.86,
+        "mean_who_zscore": 0.714,
+        "mean_nutrition_z": 0.64
+      }
+    },
+    {
+      "cluster_id": 1,
+      "title": "Elevated BMI / Overnutrition Risk",
+      "description": "Predominantly adult cohort exhibiting elevated BMI-for-age / nutrition z-scores and higher metabolic screening need.",
+      "focus": "Balanced diet & activity counseling",
+      "risk_tier": "AT_RISK",
+      "tags": [
+        "all",
+        "rural",
+        "urban"
+      ],
+      "shares": {
+        "all": 26,
+        "rural": 2,
+        "urban": 29,
+        "under5": 0
+      },
+      "counts": {
+        "all": 9499,
+        "rural": 70,
+        "urban": 9429,
+        "under5": 8
+      },
+      "centroid_summary": {
+        "mean_age_years": 59.38,
+        "mean_bmi": 33.16,
+        "mean_who_zscore": 6.478,
+        "mean_nutrition_z": 3.512
+      }
+    },
+    {
+      "cluster_id": 3,
+      "title": "Balanced Intake \u2013 Healthy Reference",
+      "description": "Cohort maintaining balanced dietary variety and anthropometric z-scores within expected WHO bounds.",
+      "focus": "Maintain current outreach",
+      "risk_tier": "NORMAL",
+      "tags": [
+        "all",
+        "rural",
+        "urban",
+        "under5"
+      ],
+      "shares": {
+        "all": 23,
+        "rural": 14,
+        "urban": 24,
+        "under5": 22
+      },
+      "counts": {
+        "all": 8504,
+        "rural": 574,
+        "urban": 7930,
+        "under5": 964
+      },
+      "centroid_summary": {
+        "mean_age_years": 31.25,
+        "mean_bmi": 22.96,
+        "mean_who_zscore": 0.443,
+        "mean_nutrition_z": 0.836
+      }
+    },
+    {
+      "cluster_id": 0,
+      "title": "Elevated BMI / Overnutrition Risk",
+      "description": "Predominantly adult cohort exhibiting elevated BMI-for-age / nutrition z-scores and higher metabolic screening need.",
+      "focus": "Balanced diet & activity counseling",
+      "risk_tier": "AT_RISK",
+      "tags": [
+        "all",
+        "rural",
+        "urban",
+        "under5"
+      ],
+      "shares": {
+        "all": 19,
+        "rural": 16,
+        "urban": 19,
+        "under5": 22
+      },
+      "counts": {
+        "all": 6986,
+        "rural": 680,
+        "urban": 6306,
+        "under5": 959
+      },
+      "centroid_summary": {
+        "mean_age_years": 31.54,
+        "mean_bmi": 26.02,
+        "mean_who_zscore": 0.867,
+        "mean_nutrition_z": 1.762
+      }
+    }
+  ],
+  "footnote": "Group-level patterns only \u2014 not for individual diagnosis."
+}
