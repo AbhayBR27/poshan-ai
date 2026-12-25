@@ -8,9 +8,27 @@ __pycache__/
 
 # Raw external datasets (large files >50MB)
 data/raw/
+data/csv/
+data/extra_csv/
+data/extra_raw/
 
 # Local runtime / OS artifacts
 .github/modernize/.runtime/
 .DS_Store
 Thumbs.db
 *.log
+*.tmp
+*.bak
+.env
+.env.*
+!.env.example
+
+# Local HTML exports / presentations
+poshanai_dataset_trends.html
+poshanai_presentation.html
+
+# Generated large harmonized dataset (rebuild via src/prepare_data.py)
+artifacts/unified_nutrition_dataset.csv
+
+# Rust server build artifacts
+server/target/

@@ -1,21 +1,25 @@
 {
-  "generated_at_utc": "2026-12-23T07:34:42.950202+00:00",
+  "generated_at_utc": "2026-12-25T08:19:25.012239+00:00",
+  "schema_version": "2.0",
+  "model_family": "LightGBM (3 age bands x 2 tracks + 3 auxiliary binary heads)",
   "leakage_checks": {
     "malnutrition_csv_excluded": true,
     "height_weight_excluded_from_features": true,
     "nhanes_2021_2023_untouched_in_train": true,
     "dhs_20pct_psu_clusters_untouched_in_train": true,
-    "cqr_and_multipliers_fit_strictly_on_train_cal_split": true
+    "ihds_20pct_idpsu_clusters_untouched_in_train": true,
+    "cqr_isotonic_and_multipliers_fit_strictly_on_cal_split": true
   },
   "dataset_counts": {
-    "train_standard_n": 27228,
-    "train_standard_fit_n": 22669,
-    "train_standard_cal_n": 4559,
-    "train_muac_n": 21051,
-    "train_muac_fit_n": 17769,
-    "train_muac_cal_n": 3282,
+    "train_standard_n": 206455,
+    "train_standard_fit_n": 165790,
+    "train_standard_cal_n": 40665,
+    "train_muac_n": 90098,
+    "train_muac_fit_n": 72581,
+    "train_muac_cal_n": 17517,
     "holdout_nhanes_2021_2023_n": 8471,
-    "holdout_dhs_unseen_clusters_n": 1308
+    "holdout_dhs_unseen_clusters_n": 2018,
+    "holdout_ihds_unseen_clusters_n": 27272
   },
   "tracks": {
     "standard": {
@@ -26,339 +30,377 @@
         "dietary_diversity",
         "food_security_tier",
         "activity_level",
+        "diet_quality_rating",
+        "recent_illness",
         "age_months",
         "age_years",
         "wealth_quintile",
         "household_size",
         "improved_water",
-        "improved_sanitation"
+        "improved_sanitation",
+        "food_groups_count",
+        "ever_breastfed",
+        "meals_out_per_week",
+        "illness_fever",
+        "illness_cough",
+        "illness_diarrhea"
       ],
-      "cqr_margin_global": 0.2867,
+      "cqr_margin_global": 0.1213,
       "cqr_margins_by_band": {
-        "<=60m": 0.1722,
-        "61-228m": 0.0239,
-        ">228m": 0.4851
+        "<=60m": 0.1619,
+        "61-228m": 0.1279,
+        ">228m": 0.1021
       },
-      "multiplier_alpha": 0.5,
-      "class_multipliers": {
-        "Normal": 1.4819,
-        "Obese": 1.8869,
-        "Overweight": 2.0438,
-        "Underweight": 4.0
+      "class_multipliers_by_band": {
+        "<=60m": {
+          "Normal": 1.0,
+          "Obese": 4.0,
+          "Overweight": 1.0,
+          "Underweight": 4.0
+        },
+        "61-228m": {
+          "Normal": 1.25,
+          "Obese": 3.5,
+          "Overweight": 4.0,
+          "Underweight": 4.0
+        },
+        ">228m": {
+          "Normal": 1.6096,
+          "Obese": 2.5,
+          "Overweight": 2.5,
+          "Underweight": 3.6524
+        }
       },
       "holdouts": {
         "nhanes_2021_2023": {
           "n": 8471,
-          "rmse": 6.7169,
-          "mae": 4.9023,
-          "r2": 0.3186,
-          "interval_80pct_coverage": 0.7798,
-          "accuracy": 0.4735,
-          "macro_f1": 0.3441,
+          "rmse": 6.7685,
+          "mae": 4.8376,
+          "r2": 0.3081,
+          "interval_80pct_coverage": 0.7613,
+          "accuracy": 0.4187,
+          "macro_f1": 0.3175,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 0.5705,
-            "Overweight": 0.2741,
-            "Obese": 0.5549
+            "Normal": 0.3615,
+            "Overweight": 0.5804,
+            "Obese": 0.3673
           },
-          "bmi_vs_clf_agreement": 0.5564,
-          "ece": 0.0132
+          "bmi_vs_clf_agreement": 0.649,
+          "ece": 0.0357
         },
         "dhs_unseen_clusters": {
-          "n": 1308,
-          "rmse": 3.4284,
-          "mae": 2.4469,
-          "r2": 0.4695,
-          "interval_80pct_coverage": 0.789,
-          "accuracy": 0.7492,
-          "macro_f1": 0.2495,
+          "n": 2018,
+          "rmse": 3.2804,
+          "mae": 2.3252,
+          "r2": 0.4138,
+          "interval_80pct_coverage": 0.7636,
+          "accuracy": 0.7032,
+          "macro_f1": 0.3145,
           "recall_by_class": {
-            "Underweight": 0.0091,
-            "Normal": 0.9858,
-            "Overweight": 0.0559,
-            "Obese": 0.0141
+            "Underweight": 0.0458,
+            "Normal": 0.8621,
+            "Overweight": 0.1795,
+            "Obese": 0.1573
           },
-          "bmi_vs_clf_agreement": 0.9381,
-          "ece": 0.0322
+          "bmi_vs_clf_agreement": 0.8424,
+          "ece": 0.0773
+        },
+        "ihds_unseen_clusters": {
+          "n": 27272,
+          "rmse": 3.4355,
+          "mae": 2.4963,
+          "r2": 0.5016,
+          "interval_80pct_coverage": 0.7985,
+          "accuracy": 0.4906,
+          "macro_f1": 0.3763,
+          "recall_by_class": {
+            "Underweight": 0.5711,
+            "Normal": 0.5194,
+            "Overweight": 0.3094,
+            "Obese": 0.1901
+          },
+          "bmi_vs_clf_agreement": 0.5028,
+          "ece": 0.0126
         },
         "combined_holdout": {
-          "n": 9779,
-          "rmse": 6.3761,
-          "mae": 4.5739,
-          "r2": 0.3844,
-          "interval_80pct_coverage": 0.7811,
-          "accuracy": 0.5104,
-          "macro_f1": 0.363,
+          "n": 37761,
+          "rmse": 4.4019,
+          "mae": 3.0124,
+          "r2": 0.5447,
+          "interval_80pct_coverage": 0.7883,
+          "accuracy": 0.4859,
+          "macro_f1": 0.4258,
           "recall_by_class": {
-            "Underweight": 0.0041,
-            "Normal": 0.6735,
-            "Overweight": 0.2616,
-            "Obese": 0.5424
+            "Underweight": 0.545,
+            "Normal": 0.5226,
+            "Overweight": 0.4136,
+            "Obese": 0.3147
           },
-          "bmi_vs_clf_agreement": 0.6074,
-          "ece": 0.0152
+          "bmi_vs_clf_agreement": 0.5537,
+          "ece": 0.0064
         }
       },
       "subgroup_fairness_combined_holdout": {
         "under5": {
-          "n": 834,
-          "rmse": 2.3266,
-          "mae": 1.6808,
-          "r2": 0.0144,
-          "interval_80pct_coverage": 0.7506,
-          "accuracy": 0.8082,
-          "macro_f1": 0.2329,
+          "n": 3054,
+          "rmse": 2.2113,
+          "mae": 1.6464,
+          "r2": 0.0942,
+          "interval_80pct_coverage": 0.7695,
+          "accuracy": 0.7518,
+          "macro_f1": 0.2857,
           "recall_by_class": {
-            "Underweight": 0.02,
-            "Normal": 0.997,
+            "Underweight": 0.1593,
+            "Normal": 0.9197,
             "Overweight": 0.0,
-            "Obese": 0.0
+            "Obese": 0.0659
           },
-          "bmi_vs_clf_agreement": 0.994,
-          "ece": 0.0104
+          "bmi_vs_clf_agreement": 0.908,
+          "ece": 0.0298
         },
         "age_5_19": {
-          "n": 2202,
-          "rmse": 5.4498,
-          "mae": 3.8127,
-          "r2": 0.2644,
-          "interval_80pct_coverage": 0.738,
-          "accuracy": 0.5713,
-          "macro_f1": 0.1848,
+          "n": 11328,
+          "rmse": 3.4761,
+          "mae": 2.3245,
+          "r2": 0.4259,
+          "interval_80pct_coverage": 0.7996,
+          "accuracy": 0.4716,
+          "macro_f1": 0.3749,
           "recall_by_class": {
-            "Underweight": 0.0,
-            "Normal": 1.0,
-            "Overweight": 0.0,
-            "Obese": 0.006
+            "Underweight": 0.5842,
+            "Normal": 0.4712,
+            "Overweight": 0.3032,
+            "Obese": 0.3552
           },
-          "bmi_vs_clf_agreement": 0.3751,
-          "ece": 0.041
+          "bmi_vs_clf_agreement": 0.4589,
+          "ece": 0.0101
         },
         "adult_20_59": {
-          "n": 4021,
-          "rmse": 7.3495,
-          "mae": 5.399,
-          "r2": 0.1482,
-          "interval_80pct_coverage": 0.7943,
-          "accuracy": 0.4827,
-          "macro_f1": 0.3383,
+          "n": 18420,
+          "rmse": 4.8283,
+          "mae": 3.3883,
+          "r2": 0.3538,
+          "interval_80pct_coverage": 0.7875,
+          "accuracy": 0.4664,
+          "macro_f1": 0.42,
           "recall_by_class": {
-            "Underweight": 0.0,
-            "Normal": 0.5341,
-            "Overweight": 0.1882,
-            "Obese": 0.6951
+            "Underweight": 0.5438,
+            "Normal": 0.5114,
+            "Overweight": 0.3846,
+            "Obese": 0.2919
           },
-          "bmi_vs_clf_agreement": 0.5956,
-          "ece": 0.0171
+          "bmi_vs_clf_agreement": 0.5332,
+          "ece": 0.0096
         },
         "senior_60plus": {
-          "n": 2722,
-          "rmse": 6.37,
-          "mae": 4.8573,
-          "r2": 0.0374,
-          "interval_80pct_coverage": 0.8057,
-          "accuracy": 0.4107,
-          "macro_f1": 0.2392,
+          "n": 4959,
+          "rmse": 5.5083,
+          "mae": 4.0285,
+          "r2": 0.3569,
+          "interval_80pct_coverage": 0.777,
+          "accuracy": 0.4271,
+          "macro_f1": 0.431,
           "recall_by_class": {
-            "Underweight": 0.0,
-            "Normal": 0.0136,
-            "Overweight": 0.4762,
-            "Obese": 0.6063
+            "Underweight": 0.6515,
+            "Normal": 0.273,
+            "Overweight": 0.6161,
+            "Obese": 0.3495
           },
-          "bmi_vs_clf_agreement": 0.6943,
-          "ece": 0.0026
+          "bmi_vs_clf_agreement": 0.6286,
+          "ece": 0.0085
         },
         "MALE": {
-          "n": 4162,
-          "rmse": 5.9449,
-          "mae": 4.2696,
-          "r2": 0.4006,
-          "interval_80pct_coverage": 0.7874,
-          "accuracy": 0.4827,
-          "macro_f1": 0.3628,
+          "n": 16511,
+          "rmse": 4.0615,
+          "mae": 2.7688,
+          "r2": 0.5758,
+          "interval_80pct_coverage": 0.7855,
+          "accuracy": 0.4773,
+          "macro_f1": 0.3921,
           "recall_by_class": {
-            "Underweight": 0.0128,
-            "Normal": 0.6224,
-            "Overweight": 0.4316,
-            "Obese": 0.3891
+            "Underweight": 0.5964,
+            "Normal": 0.495,
+            "Overweight": 0.5287,
+            "Obese": 0.115
           },
-          "bmi_vs_clf_agreement": 0.5651,
-          "ece": 0.0102
+          "bmi_vs_clf_agreement": 0.5606,
+          "ece": 0.012
         },
         "FEMALE": {
-          "n": 5617,
-          "rmse": 6.6776,
-          "mae": 4.7994,
-          "r2": 0.3738,
-          "interval_80pct_coverage": 0.7764,
-          "accuracy": 0.5309,
-          "macro_f1": 0.344,
+          "n": 21250,
+          "rmse": 4.6492,
+          "mae": 3.2016,
+          "r2": 0.5206,
+          "interval_80pct_coverage": 0.7905,
+          "accuracy": 0.4926,
+          "macro_f1": 0.4354,
           "recall_by_class": {
-            "Underweight": 0.0,
-            "Normal": 0.7073,
-            "Overweight": 0.1104,
-            "Obese": 0.6592
+            "Underweight": 0.5023,
+            "Normal": 0.5445,
+            "Overweight": 0.3281,
+            "Obese": 0.4515
           },
-          "bmi_vs_clf_agreement": 0.6388,
-          "ece": 0.0196
+          "bmi_vs_clf_agreement": 0.5484,
+          "ece": 0.01
         },
         "Rural": {
-          "n": 786,
-          "rmse": 3.0858,
-          "mae": 2.2092,
-          "r2": 0.4393,
-          "interval_80pct_coverage": 0.8079,
-          "accuracy": 0.7837,
-          "macro_f1": 0.2275,
+          "n": 18917,
+          "rmse": 3.1735,
+          "mae": 2.3036,
+          "r2": 0.4701,
+          "interval_80pct_coverage": 0.7976,
+          "accuracy": 0.521,
+          "macro_f1": 0.3451,
           "recall_by_class": {
-            "Underweight": 0.0164,
-            "Normal": 0.9951,
-            "Overweight": 0.0,
-            "Obese": 0.0
+            "Underweight": 0.6335,
+            "Normal": 0.5461,
+            "Overweight": 0.1664,
+            "Obese": 0.0904
           },
-          "bmi_vs_clf_agreement": 0.9885,
-          "ece": 0.0307
+          "bmi_vs_clf_agreement": 0.5063,
+          "ece": 0.0131
         },
         "Urban": {
-          "n": 8993,
-          "rmse": 6.586,
-          "mae": 4.7806,
-          "r2": 0.3449,
-          "interval_80pct_coverage": 0.7787,
-          "accuracy": 0.4865,
-          "macro_f1": 0.3509,
+          "n": 18844,
+          "rmse": 5.3589,
+          "mae": 3.7239,
+          "r2": 0.4757,
+          "interval_80pct_coverage": 0.779,
+          "accuracy": 0.4506,
+          "macro_f1": 0.4008,
           "recall_by_class": {
-            "Underweight": 0.0,
-            "Normal": 0.6141,
-            "Overweight": 0.2697,
-            "Obese": 0.5481
+            "Underweight": 0.2936,
+            "Normal": 0.4917,
+            "Overweight": 0.5121,
+            "Obese": 0.3446
           },
-          "bmi_vs_clf_agreement": 0.5741,
-          "ece": 0.0147
+          "bmi_vs_clf_agreement": 0.6013,
+          "ece": 0.009
         }
       },
       "subgroup_fairness_nhanes_2021_2023": {
         "under5": {
           "n": 349,
-          "rmse": 2.1011,
-          "mae": 1.4278,
-          "r2": 0.0089,
-          "interval_80pct_coverage": 0.7794,
+          "rmse": 2.1277,
+          "mae": 1.4067,
+          "r2": -0.0164,
+          "interval_80pct_coverage": 0.8223,
           "accuracy": 0.8653,
-          "macro_f1": 0.3093,
+          "macro_f1": 0.3443,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 1.0,
+            "Normal": 0.9967,
             "Overweight": 0.0,
-            "Obese": 0.0
+            "Obese": 0.0588
           },
-          "bmi_vs_clf_agreement": 1.0,
-          "ece": 0.0288
+          "bmi_vs_clf_agreement": 0.9943,
+          "ece": 0.0248
         },
         "age_5_19": {
           "n": 2034,
-          "rmse": 5.6157,
-          "mae": 3.9536,
-          "r2": 0.2678,
-          "interval_80pct_coverage": 0.7321,
-          "accuracy": 0.5477,
-          "macro_f1": 0.1799,
+          "rmse": 5.6032,
+          "mae": 3.9277,
+          "r2": 0.271,
+          "interval_80pct_coverage": 0.7817,
+          "accuracy": 0.3682,
+          "macro_f1": 0.2748,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 1.0,
-            "Overweight": 0.0,
-            "Obese": 0.0061
+            "Normal": 0.3222,
+            "Overweight": 0.4821,
+            "Obese": 0.4101
           },
-          "bmi_vs_clf_agreement": 0.3235,
-          "ece": 0.0411
+          "bmi_vs_clf_agreement": 0.5069,
+          "ece": 0.042
         },
         "adult_20_59": {
           "n": 3366,
-          "rmse": 7.824,
-          "mae": 5.8723,
-          "r2": 0.0429,
-          "interval_80pct_coverage": 0.7879,
-          "accuracy": 0.4388,
-          "macro_f1": 0.2931,
+          "rmse": 7.908,
+          "mae": 5.7717,
+          "r2": 0.0223,
+          "interval_80pct_coverage": 0.7395,
+          "accuracy": 0.4049,
+          "macro_f1": 0.3072,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 0.3085,
-            "Overweight": 0.1976,
-            "Obese": 0.7163
+            "Normal": 0.4193,
+            "Overweight": 0.4849,
+            "Obese": 0.3582
           },
-          "bmi_vs_clf_agreement": 0.5395,
-          "ece": 0.0145
+          "bmi_vs_clf_agreement": 0.5645,
+          "ece": 0.0586
         },
         "senior_60plus": {
           "n": 2722,
-          "rmse": 6.37,
-          "mae": 4.8573,
-          "r2": 0.0374,
-          "interval_80pct_coverage": 0.8057,
-          "accuracy": 0.4107,
-          "macro_f1": 0.2392,
+          "rmse": 6.4186,
+          "mae": 4.8024,
+          "r2": 0.0227,
+          "interval_80pct_coverage": 0.7652,
+          "accuracy": 0.4162,
+          "macro_f1": 0.2562,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 0.0136,
-            "Overweight": 0.4762,
-            "Obese": 0.6063
+            "Normal": 0.0575,
+            "Overweight": 0.7397,
+            "Obese": 0.3643
           },
-          "bmi_vs_clf_agreement": 0.6943,
-          "ece": 0.0026
+          "bmi_vs_clf_agreement": 0.8156,
+          "ece": 0.0132
         },
         "MALE": {
           "n": 3937,
-          "rmse": 6.0863,
-          "mae": 4.4136,
-          "r2": 0.3424,
-          "interval_80pct_coverage": 0.7889,
-          "accuracy": 0.4669,
-          "macro_f1": 0.3489,
+          "rmse": 6.1548,
+          "mae": 4.3623,
+          "r2": 0.3275,
+          "interval_80pct_coverage": 0.7579,
+          "accuracy": 0.3891,
+          "macro_f1": 0.2665,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 0.5777,
-            "Overweight": 0.4379,
-            "Obese": 0.3921
+            "Normal": 0.3258,
+            "Overweight": 0.7974,
+            "Obese": 0.1125
           },
-          "bmi_vs_clf_agreement": 0.5413,
-          "ece": 0.0101
+          "bmi_vs_clf_agreement": 0.7562,
+          "ece": 0.0638
         },
         "FEMALE": {
           "n": 4534,
-          "rmse": 7.2199,
-          "mae": 5.3267,
-          "r2": 0.2973,
-          "interval_80pct_coverage": 0.7719,
-          "accuracy": 0.4793,
-          "macro_f1": 0.3189,
+          "rmse": 7.2594,
+          "mae": 5.2504,
+          "r2": 0.2896,
+          "interval_80pct_coverage": 0.7642,
+          "accuracy": 0.4444,
+          "macro_f1": 0.3297,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 0.5641,
-            "Overweight": 0.1153,
-            "Obese": 0.6825
+            "Normal": 0.3934,
+            "Overweight": 0.3701,
+            "Obese": 0.567
           },
-          "bmi_vs_clf_agreement": 0.5695,
-          "ece": 0.0164
+          "bmi_vs_clf_agreement": 0.556,
+          "ece": 0.0321
         },
         "Rural": {
           "n": 0
         },
         "Urban": {
           "n": 8471,
-          "rmse": 6.7169,
-          "mae": 4.9023,
-          "r2": 0.3186,
-          "interval_80pct_coverage": 0.7798,
-          "accuracy": 0.4735,
-          "macro_f1": 0.3441,
+          "rmse": 6.7685,
+          "mae": 4.8376,
+          "r2": 0.3081,
+          "interval_80pct_coverage": 0.7613,
+          "accuracy": 0.4187,
+          "macro_f1": 0.3175,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 0.5705,
-            "Overweight": 0.2741,
-            "Obese": 0.5549
+            "Normal": 0.3615,
+            "Overweight": 0.5804,
+            "Obese": 0.3673
           },
-          "bmi_vs_clf_agreement": 0.5564,
-          "ece": 0.0132
+          "bmi_vs_clf_agreement": 0.649,
+          "ece": 0.0357
         }
       }
     },
@@ -370,172 +412,258 @@
         "dietary_diversity",
         "food_security_tier",
         "activity_level",
+        "diet_quality_rating",
+        "recent_illness",
         "age_months",
         "age_years",
         "wealth_quintile",
         "household_size",
         "improved_water",
         "improved_sanitation",
+        "food_groups_count",
+        "ever_breastfed",
+        "meals_out_per_week",
+        "illness_fever",
+        "illness_cough",
+        "illness_diarrhea",
         "muac_cm",
         "muac_age_ratio"
       ],
-      "cqr_margin_global": 0.156,
-      "cqr_margins_by_band": {
-        "<=60m": 0.1695,
-        "61-228m": 0.1593,
-        ">228m": 0.1605
+      "monotone_constraints": {
+        "muac_cm": 1
       },
-      "multiplier_alpha": 0.05,
-      "class_multipliers": {
-        "Normal": 1.049,
-        "Obese": 1.0567,
-        "Overweight": 1.0679,
-        "Underweight": 1.235
+      "cqr_margin_global": 0.1256,
+      "cqr_margins_by_band": {
+        "<=60m": 0.1808,
+        "61-228m": 0.107,
+        ">228m": 0.1273
+      },
+      "class_multipliers_by_band": {
+        "<=60m": {
+          "Normal": 1.0112,
+          "Obese": 1.0,
+          "Overweight": 1.75,
+          "Underweight": 1.8129
+        },
+        "61-228m": {
+          "Normal": 1.25,
+          "Obese": 2.0,
+          "Overweight": 2.5,
+          "Underweight": 4.0
+        },
+        ">228m": {
+          "Normal": 2.0,
+          "Obese": 2.0,
+          "Overweight": 2.0,
+          "Underweight": 1.25
+        }
       },
       "holdouts": {
         "nhanes_2021_2023": {
           "n": 8304,
-          "rmse": 2.7443,
-          "mae": 1.9445,
-          "r2": 0.8837,
-          "interval_80pct_coverage": 0.776,
-          "accuracy": 0.7805,
-          "macro_f1": 0.7284,
+          "rmse": 2.7144,
+          "mae": 1.8689,
+          "r2": 0.8862,
+          "interval_80pct_coverage": 0.7908,
+          "accuracy": 0.7801,
+          "macro_f1": 0.7101,
           "recall_by_class": {
-            "Underweight": 0.5538,
-            "Normal": 0.8015,
-            "Overweight": 0.6555,
-            "Obese": 0.8685
+            "Underweight": 0.4615,
+            "Normal": 0.8329,
+            "Overweight": 0.6831,
+            "Obese": 0.8183
           },
-          "bmi_vs_clf_agreement": 0.9435,
-          "ece": 0.0105
+          "bmi_vs_clf_agreement": 0.9311,
+          "ece": 0.007
         },
         "dhs_unseen_clusters": {
+          "n": 0
+        },
+        "ihds_unseen_clusters": {
           "n": 0
         }
       },
       "subgroup_fairness_nhanes_2021_2023": {
         "under5": {
           "n": 334,
-          "rmse": 1.0054,
-          "mae": 0.7421,
-          "r2": 0.7774,
-          "interval_80pct_coverage": 0.7964,
-          "accuracy": 0.8952,
-          "macro_f1": 0.6122,
+          "rmse": 0.9563,
+          "mae": 0.6931,
+          "r2": 0.7986,
+          "interval_80pct_coverage": 0.8084,
+          "accuracy": 0.8772,
+          "macro_f1": 0.5095,
           "recall_by_class": {
             "Underweight": 0.0,
-            "Normal": 0.9896,
-            "Overweight": 0.1034,
-            "Obese": 0.6471
+            "Normal": 0.941,
+            "Overweight": 0.4138,
+            "Obese": 0.5882
           },
-          "bmi_vs_clf_agreement": 0.9641,
-          "ece": 0.0151
+          "bmi_vs_clf_agreement": 0.9461,
+          "ece": 0.0313
         },
         "age_5_19": {
           "n": 2001,
-          "rmse": 1.8112,
-          "mae": 1.2217,
-          "r2": 0.9242,
-          "interval_80pct_coverage": 0.7796,
-          "accuracy": 0.8516,
-          "macro_f1": 0.7874,
+          "rmse": 1.7939,
+          "mae": 1.1685,
+          "r2": 0.9256,
+          "interval_80pct_coverage": 0.7911,
+          "accuracy": 0.8356,
+          "macro_f1": 0.7636,
           "recall_by_class": {
-            "Underweight": 0.5946,
-            "Normal": 0.8986,
-            "Overweight": 0.6997,
-            "Obese": 0.8848
+            "Underweight": 0.5676,
+            "Normal": 0.8548,
+            "Overweight": 0.7546,
+            "Obese": 0.8765
           },
-          "bmi_vs_clf_agreement": 0.953,
-          "ece": 0.0217
+          "bmi_vs_clf_agreement": 0.9285,
+          "ece": 0.0219
         },
         "adult_20_59": {
           "n": 3316,
-          "rmse": 3.0868,
-          "mae": 2.2451,
-          "r2": 0.8465,
-          "interval_80pct_coverage": 0.778,
-          "accuracy": 0.7651,
-          "macro_f1": 0.7126,
+          "rmse": 3.0502,
+          "mae": 2.1671,
+          "r2": 0.8501,
+          "interval_80pct_coverage": 0.7989,
+          "accuracy": 0.7657,
+          "macro_f1": 0.6939,
           "recall_by_class": {
-            "Underweight": 0.5538,
-            "Normal": 0.7467,
-            "Overweight": 0.6259,
-            "Obese": 0.8865
+            "Underweight": 0.4462,
+            "Normal": 0.8214,
+            "Overweight": 0.6493,
+            "Obese": 0.8275
           },
-          "bmi_vs_clf_agreement": 0.9373,
-          "ece": 0.0118
+          "bmi_vs_clf_agreement": 0.9288,
+          "ece": 0.009
         },
         "senior_60plus": {
           "n": 2653,
-          "rmse": 3.0102,
-          "mae": 2.2651,
-          "r2": 0.7755,
-          "interval_80pct_coverage": 0.7682,
-          "accuracy": 0.7316,
-          "macro_f1": 0.6683,
+          "rmse": 2.9817,
+          "mae": 2.1725,
+          "r2": 0.7798,
+          "interval_80pct_coverage": 0.7784,
+          "accuracy": 0.7441,
+          "macro_f1": 0.6635,
           "recall_by_class": {
-            "Underweight": 0.5,
-            "Normal": 0.6296,
-            "Overweight": 0.6857,
-            "Obese": 0.8411
+            "Underweight": 0.3571,
+            "Normal": 0.7639,
+            "Overweight": 0.6976,
+            "Obese": 0.7831
           },
-          "bmi_vs_clf_agreement": 0.9416,
-          "ece": 0.0264
+          "bmi_vs_clf_agreement": 0.934,
+          "ece": 0.012
         },
         "MALE": {
           "n": 3864,
-          "rmse": 2.5123,
-          "mae": 1.7864,
-          "r2": 0.8866,
-          "interval_80pct_coverage": 0.7736,
-          "accuracy": 0.765,
-          "macro_f1": 0.7086,
+          "rmse": 2.4998,
+          "mae": 1.7462,
+          "r2": 0.8877,
+          "interval_80pct_coverage": 0.7803,
+          "accuracy": 0.7596,
+          "macro_f1": 0.6949,
           "recall_by_class": {
-            "Underweight": 0.5098,
-            "Normal": 0.7816,
-            "Overweight": 0.7014,
-            "Obese": 0.8137
+            "Underweight": 0.4902,
+            "Normal": 0.8033,
+            "Overweight": 0.697,
+            "Obese": 0.7787
           },
-          "bmi_vs_clf_agreement": 0.9322,
-          "ece": 0.0112
+          "bmi_vs_clf_agreement": 0.927,
+          "ece": 0.0129
         },
         "FEMALE": {
           "n": 4440,
-          "rmse": 2.9312,
-          "mae": 2.082,
-          "r2": 0.8807,
-          "interval_80pct_coverage": 0.7782,
-          "accuracy": 0.7939,
-          "macro_f1": 0.7414,
+          "rmse": 2.8882,
+          "mae": 1.9757,
+          "r2": 0.8842,
+          "interval_80pct_coverage": 0.8,
+          "accuracy": 0.798,
+          "macro_f1": 0.7224,
           "recall_by_class": {
-            "Underweight": 0.5823,
-            "Normal": 0.8193,
-            "Overweight": 0.6109,
-            "Obese": 0.9116
+            "Underweight": 0.443,
+            "Normal": 0.8595,
+            "Overweight": 0.6695,
+            "Obese": 0.8494
           },
-          "bmi_vs_clf_agreement": 0.9534,
-          "ece": 0.021
+          "bmi_vs_clf_agreement": 0.9347,
+          "ece": 0.0121
         },
         "Rural": {
           "n": 0
         },
         "Urban": {
           "n": 8304,
-          "rmse": 2.7443,
-          "mae": 1.9445,
-          "r2": 0.8837,
-          "interval_80pct_coverage": 0.776,
-          "accuracy": 0.7805,
-          "macro_f1": 0.7284,
+          "rmse": 2.7144,
+          "mae": 1.8689,
+          "r2": 0.8862,
+          "interval_80pct_coverage": 0.7908,
+          "accuracy": 0.7801,
+          "macro_f1": 0.7101,
           "recall_by_class": {
-            "Underweight": 0.5538,
-            "Normal": 0.8015,
-            "Overweight": 0.6555,
-            "Obese": 0.8685
+            "Underweight": 0.4615,
+            "Normal": 0.8329,
+            "Overweight": 0.6831,
+            "Obese": 0.8183
           },
-          "bmi_vs_clf_agreement": 0.9435,
-          "ece": 0.0105
+          "bmi_vs_clf_agreement": 0.9311,
+          "ece": 0.007
+        }
+      }
+    }
+  },
+  "auxiliary_heads": {
+    "stunting_0_60m": {
+      "train_n": 10448,
+      "holdouts": {
+        "ihds_unseen_clusters": {
+          "n": 2220,
+          "positive_rate": 0.6014,
+          "auroc": 0.6137,
+          "pr_auc": 0.6824,
+          "ece": 0.0282
+        },
+        "dhs_unseen_clusters": {
+          "n": 485,
+          "positive_rate": 0.3588,
+          "auroc": 0.5745,
+          "pr_auc": 0.4098,
+          "ece": 0.0751
+        }
+      }
+    },
+    "wasting_0_60m": {
+      "train_n": 10448,
+      "holdouts": {
+        "ihds_unseen_clusters": {
+          "n": 2220,
+          "positive_rate": 0.1698,
+          "auroc": 0.5852,
+          "pr_auc": 0.2143,
+          "ece": 0.0178
+        },
+        "dhs_unseen_clusters": {
+          "n": 485,
+          "positive_rate": 0.0907,
+          "auroc": 0.4789,
+          "pr_auc": 0.0867,
+          "ece": 0.025
+        }
+      }
+    },
+    "anaemia_all_ages": {
+      "train_n": 79002,
+      "holdouts": {
+        "nhanes_2021_2023_cbc_l": {
+          "n": 7115,
+          "positive_rate": 0.1011,
+          "auroc": 0.5157,
+          "pr_auc": 0.1039,
+          "ece": 0.0222
+        },
+        "dhs_unseen_clusters": {
+          "n": 581,
+          "positive_rate": 0.6988,
+          "auroc": 0.676,
+          "pr_auc": 0.7907,
+          "ece": 0.0572
         }
       }
     }

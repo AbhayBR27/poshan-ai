@@ -1,0 +1,51 @@
+{
+  "total_rows": 244216,
+  "split_counts": {
+    "train_ihds": 105405,
+    "train_nhanes_1999_2014": 71037,
+    "holdout_cluster_ihds": 27272,
+    "train_nhanes_2017_2020": 13135,
+    "train_nhanes_2015_2016": 8756,
+    "holdout_temporal_nhanes_2021_2023": 8471,
+    "train_dhs": 8122,
+    "holdout_cluster_dhs": 2018
+  },
+  "source_counts": {
+    "INDIA_IHDS_II": 132677,
+    "NHANES_2017_2020": 13135,
+    "NHANES_2009_2010": 9412,
+    "NHANES_2013_2014": 9055,
+    "NHANES_2001_2002": 9010,
+    "NHANES_2005_2006": 8948,
+    "NHANES_2007_2008": 8861,
+    "NHANES_2015_2016": 8756,
+    "NHANES_2003_2004": 8687,
+    "NHANES_2011_2012": 8602,
+    "NHANES_2021_2023": 8471,
+    "NHANES_1999_2000": 8462,
+    "DHS_ZZ62_WOMAN": 4055,
+    "DHS_ZZ62_MAN": 3495,
+    "DHS_ZZ62_CHILD": 2590
+  },
+  "who_status_counts": {
+    "Normal": 133647,
+    "Overweight": 45099,
+    "Obese": 35766,
+    "Underweight": 29704
+  },
+  "muac_non_null": 98402,
+  "stunted_non_null": 13153,
+  "wasting_non_null": 13153,
+  "anaemia_non_null": 86698,
+  "ihds_hygiene": {
+    "ds1_total_rows": 204569,
+    "with_valid_sex_age_hw_raw": 136589,
+    "dropped_basic_hw_bounds": 1125,
+    "dropped_u5_who_plausibility": 2087,
+    "dropped_5_19_bmiz_plausibility": 700,
+    "kept_total": 132677,
+    "kept_train": 105405,
+    "kept_holdout": 27272,
+    "kept_u5": 10563
+  }
+}

@@ -1,0 +1,23 @@
+[package]
+name = "poshanai-server"
+version = "2.0.0"
+edition = "2021"
+description = "Standalone pure-Rust HTTP inference server for Project PoshanAI"
+
+[dependencies]
+axum = "0.8"
+flate2 = "1.0"
+hex = "0.4"
+hyper = { version = "1", features = ["server"] }
+hyper-util = { version = "0.1", features = ["tokio", "server-auto", "http1"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+subtle = "2.6"
+tokio = { version = "1.42", features = ["rt-multi-thread", "macros", "net", "signal", "time"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }

@@ -36,54 +36,73 @@ def _largest_remainder_percentages(counts: list[int]) -> list[int]:
 
 
 def _describe_cluster(stats: dict[str, Any], idx: int) -> tuple[str, str, str, str]:
-    """Assign deterministic, non-diagnostic cluster title, description, focus, and risk_tier."""
+    """Assign deterministic, non-diagnostic cluster title, description, focus, and risk_tier from real cluster shares."""
     mean_age_yr = float(stats["mean_age_years"])
     mean_bmi = float(stats["mean_bmi"])
     mean_nz = float(stats["mean_nutrition_z"])
-    mean_diet = float(stats["mean_diet_num"])
     mean_wealth = float(stats["mean_wealth"])
+    diet_pct = stats["dietary_diversity_pct"]
+    low_pct = int(diet_pct["Low"])
+    med_pct = int(diet_pct["Medium"])
+    high_pct = int(diet_pct["High"])
+    bmi_risk_pct = float(stats["bmi_risk_pct"] or 0.0)
 
     if mean_age_yr < 10.0:
         title = "Young Children & Early Growth Window"
         desc = (
-            "Early-childhood and school-entry cohort with growth-monitoring needs "
-            "and varied household dietary diversity."
+            f"Early-childhood cohort (mean age {mean_age_yr:.1f}y) with {high_pct}% high dietary diversity "
+            f"and {bmi_risk_pct:.1f}% outside normal WHO BMI bounds."
         )
         focus = "Priority follow-up screening"
-        risk_tier = "NEEDS_ASSESSMENT" if mean_nz < -0.5 or mean_diet < 1.8 else "AT_RISK"
-    elif mean_bmi >= 30.0 or mean_age_yr >= 45.0:
-        title = "Elevated BMI / Obesity Risk – Older Adults"
+        risk_tier = "NEEDS_ASSESSMENT" if mean_nz < -0.5 or low_pct >= 40 else "AT_RISK"
+    elif mean_bmi >= 27.0 and mean_age_yr >= 45.0:
+        title = "Elevated BMI Risk – Older Adults"
         desc = (
-            "Older adult cohort exhibiting elevated BMI and higher metabolic screening need."
+            f"Older adult cohort (mean age {mean_age_yr:.0f}y, mean BMI {mean_bmi:.1f}) with "
+            f"{bmi_risk_pct:.1f}% outside normal WHO BMI bounds and {high_pct}% high dietary diversity."
         )
         focus = "Balanced diet & clinical follow-up"
         risk_tier = "AT_RISK"
-    elif mean_bmi >= 25.0 or mean_nz >= 1.5:
-        title = "Early Overweight Transition – Mixed Adults"
-        desc = (
-            "Mid-age mixed cohort with moderately elevated BMI and emerging overnutrition screening need."
-        )
-        focus = "Balanced diet & activity counseling"
+    elif low_pct >= 40 or (low_pct + med_pct) >= 80:
+        if mean_bmi >= 24.5 or mean_nz >= 1.0:
+            title = "Low Dietary Diversity & Overweight Transition"
+            desc = (
+                f"Mixed adult cohort (mean BMI {mean_bmi:.1f}) with {low_pct}% low / {med_pct}% medium "
+                f"dietary diversity and {bmi_risk_pct:.1f}% outside normal WHO BMI bounds."
+            )
+            focus = "Dietary quality & balanced portion counseling"
+        else:
+            title = "Low Dietary Diversity & Lower Wealth"
+            desc = (
+                f"Households with constrained wealth and lower dietary variety ({low_pct}% low / {med_pct}% medium) "
+                f"and {bmi_risk_pct:.1f}% outside normal WHO BMI bounds."
+            )
+            focus = "Local nutrition workshops & support"
         risk_tier = "AT_RISK"
-    elif mean_diet < 1.8 or mean_wealth <= 2.2:
-        title = "Low Dietary Diversity & Lower Wealth"
+    elif mean_wealth <= 2.4:
+        title = "Lower-Wealth Rural & Youth Households"
         desc = (
-            "Households with constrained wealth quintiles and lower dietary variety across mixed regions."
+            f"Lower-wealth, predominantly rural/youth cohort (mean BMI {mean_bmi:.1f}, {high_pct}% high dietary diversity) "
+            f"with {bmi_risk_pct:.1f}% outside normal WHO BMI bounds."
         )
-        focus = "Local nutrition workshops & support"
+        focus = "Growth monitoring & household nutrition support"
         risk_tier = "AT_RISK"
-    elif mean_nz >= -0.5:
+    elif mean_nz >= -0.5 and mean_bmi < 25.0:
         title = "Balanced Intake – Healthy Reference"
         desc = (
-            "Cohort maintaining balanced dietary variety and anthropometric z-scores within expected WHO bounds."
+            f"Youth and young-adult cohort (mean BMI {mean_bmi:.1f}, {high_pct}% high dietary diversity) "
+            f"with {100.0 - bmi_risk_pct:.1f}% within normal WHO BMI bounds."
         )
         focus = "Maintain current outreach"
         risk_tier = "NORMAL"
     else:
-        title = f"Moderate Nutrition Profile – Group {idx + 1}"
-        desc = "Mixed-age community cohort with moderate dietary diversity and routine monitoring needs."
+        title = f"Mixed Nutrition Profile – Group {idx + 1}"
+        desc = (
+            f"Mixed-age cohort (mean BMI {mean_bmi:.1f}, {high_pct}% high dietary diversity) "
+            f"with {bmi_risk_pct:.1f}% outside normal WHO BMI bounds."
+        )
         focus = "Routine community growth checks"
-        risk_tier = "NORMAL"
+        risk_tier = "AT_RISK" if bmi_risk_pct >= 45.0 else "NORMAL"
 
     return title, desc, focus, risk_tier
 
@@ -156,19 +175,6 @@ def build_community_patterns() -> dict[str, Any]:
         sub_w = work[work["cluster_id"] == cid]
         who_z_coverage = float(sub_w["who_zscore"].notna().mean()) if len(sub_w) > 0 else 0.0
         mean_who_z = round(float(sub_w["who_zscore"].mean()), 3) if who_z_coverage >= 0.20 else None
-        stats = {
-            "mean_age_years": round(float(sub_w["age_years"].mean()), 2),
-            "mean_bmi": round(float(sub_w["bmi"].mean()), 2),
-            "mean_who_zscore": mean_who_z,
-            "mean_nutrition_z": round(float(sub_w["nutrition_z"].mean()), 3),
-            "mean_diet_num": float(sub_w["diet_num"].mean()) if sub_w["diet_num"].notna().any() else 2.0,
-            "mean_wealth": float(sub_w["wealth_quintile"].mean()) if sub_w["wealth_quintile"].notna().any() else 3.0,
-        }
-        title, desc, focus, risk_tier = _describe_cluster(stats, i)
-        if title in seen_titles:
-            title = f"{title} (Group {cid + 1})"
-        seen_titles.add(title)
-
         # Real descriptive shares computed directly from the clustered dataset
         diet_series = sub_df["dietary_diversity"].dropna()
         diet_counts = [
@@ -189,6 +195,21 @@ def build_community_patterns() -> dict[str, Any]:
             if len(status_series) > 0
             else None
         )
+
+        stats = {
+            "mean_age_years": round(float(sub_w["age_years"].mean()), 2),
+            "mean_bmi": round(float(sub_w["bmi"].mean()), 2),
+            "mean_who_zscore": mean_who_z,
+            "mean_nutrition_z": round(float(sub_w["nutrition_z"].mean()), 3),
+            "mean_diet_num": float(sub_w["diet_num"].mean()) if sub_w["diet_num"].notna().any() else 2.0,
+            "mean_wealth": float(sub_w["wealth_quintile"].mean()) if sub_w["wealth_quintile"].notna().any() else 3.0,
+            "dietary_diversity_pct": dietary_diversity_pct,
+            "bmi_risk_pct": bmi_risk_pct,
+        }
+        title, desc, focus, risk_tier = _describe_cluster(stats, i)
+        if title in seen_titles:
+            title = f"{title} (Group {cid + 1})"
+        seen_titles.add(title)
 
         if risk_tier == "NORMAL":
             action_category = "Maintain Outreach"

@@ -1,8 +1,8 @@
 {
   "schema_version": "1.1",
   "k": 4,
-  "silhouette_score": 0.2652,
-  "total_records": 37007,
+  "silhouette_score": 0.2436,
+  "total_records": 244216,
   "filters": [
     "all",
     "rural",
@@ -10,91 +10,16 @@
     "under5"
   ],
   "filter_totals": {
-    "all": 37007,
-    "rural": 4197,
-    "urban": 32810,
-    "under5": 4416
+    "all": 244216,
+    "rural": 95702,
+    "urban": 148514,
+    "under5": 20332
   },
   "clusters": [
     {
-      "cluster_id": 2,
-      "title": "Low Dietary Diversity & Lower Wealth",
-      "description": "Households with constrained wealth quintiles and lower dietary variety across mixed regions.",
-      "focus": "Local nutrition workshops & support",
-      "risk_tier": "AT_RISK",
-      "action_category": "Nutrition Education",
-      "tags": [
-        "all",
-        "rural",
-        "urban",
-        "under5"
-      ],
-      "shares": {
-        "all": 32,
-        "rural": 68,
-        "urban": 28,
-        "under5": 56
-      },
-      "counts": {
-        "all": 12018,
-        "rural": 2873,
-        "urban": 9145,
-        "under5": 2485
-      },
-      "dietary_diversity_pct": {
-        "Low": 0,
-        "Medium": 22,
-        "High": 78
-      },
-      "bmi_risk_pct": 34.5,
-      "centroid_summary": {
-        "mean_age_years": 17.52,
-        "mean_bmi": 20.86,
-        "mean_who_zscore": 0.714,
-        "mean_nutrition_z": 0.64
-      }
-    },
-    {
-      "cluster_id": 1,
-      "title": "Elevated BMI / Obesity Risk \u2013 Older Adults",
-      "description": "Older adult cohort exhibiting elevated BMI and higher metabolic screening need.",
-      "focus": "Balanced diet & clinical follow-up",
-      "risk_tier": "AT_RISK",
-      "action_category": "Further Assessment",
-      "tags": [
-        "all",
-        "rural",
-        "urban"
-      ],
-      "shares": {
-        "all": 26,
-        "rural": 2,
-        "urban": 29,
-        "under5": 0
-      },
-      "counts": {
-        "all": 9499,
-        "rural": 70,
-        "urban": 9429,
-        "under5": 8
-      },
-      "dietary_diversity_pct": {
-        "Low": 1,
-        "Medium": 25,
-        "High": 74
-      },
-      "bmi_risk_pct": 89.6,
-      "centroid_summary": {
-        "mean_age_years": 59.38,
-        "mean_bmi": 33.16,
-        "mean_who_zscore": null,
-        "mean_nutrition_z": 3.512
-      }
-    },
-    {
-      "cluster_id": 3,
+      "cluster_id": 0,
       "title": "Balanced Intake \u2013 Healthy Reference",
-      "description": "Cohort maintaining balanced dietary variety and anthropometric z-scores within expected WHO bounds.",
+      "description": "Youth and young-adult cohort (mean BMI 19.1, 92% high dietary diversity) with 70.1% within normal WHO BMI bounds.",
       "focus": "Maintain current outreach",
       "risk_tier": "NORMAL",
       "action_category": "Maintain Outreach",
@@ -105,35 +30,35 @@
         "under5"
       ],
       "shares": {
-        "all": 23,
-        "rural": 14,
-        "urban": 24,
-        "under5": 22
+        "all": 31,
+        "rural": 31,
+        "urban": 31,
+        "under5": 46
       },
       "counts": {
-        "all": 8504,
-        "rural": 574,
-        "urban": 7930,
-        "under5": 964
+        "all": 75230,
+        "rural": 29585,
+        "urban": 45645,
+        "under5": 9321
       },
       "dietary_diversity_pct": {
         "Low": 0,
-        "Medium": 20,
-        "High": 80
+        "Medium": 8,
+        "High": 92
       },
-      "bmi_risk_pct": 43.0,
+      "bmi_risk_pct": 29.9,
       "centroid_summary": {
-        "mean_age_years": 31.25,
-        "mean_bmi": 22.96,
-        "mean_who_zscore": 0.443,
-        "mean_nutrition_z": 0.836
+        "mean_age_years": 18.72,
+        "mean_bmi": 19.14,
+        "mean_who_zscore": -0.35,
+        "mean_nutrition_z": -0.249
       }
     },
     {
-      "cluster_id": 0,
-      "title": "Early Overweight Transition \u2013 Mixed Adults",
-      "description": "Mid-age mixed cohort with moderately elevated BMI and emerging overnutrition screening need.",
-      "focus": "Balanced diet & activity counseling",
+      "cluster_id": 2,
+      "title": "Lower-Wealth Rural & Youth Households",
+      "description": "Lower-wealth, predominantly rural/youth cohort (mean BMI 18.8, 81% high dietary diversity) with 34.6% outside normal WHO BMI bounds.",
+      "focus": "Growth monitoring & household nutrition support",
       "risk_tier": "AT_RISK",
       "action_category": "Nutrition Education",
       "tags": [
@@ -143,28 +68,103 @@
         "under5"
       ],
       "shares": {
-        "all": 19,
-        "rural": 16,
-        "urban": 19,
-        "under5": 22
+        "all": 28,
+        "rural": 45,
+        "urban": 18,
+        "under5": 47
       },
       "counts": {
-        "all": 6986,
-        "rural": 680,
-        "urban": 6306,
-        "under5": 959
+        "all": 68892,
+        "rural": 42777,
+        "urban": 26115,
+        "under5": 9613
       },
       "dietary_diversity_pct": {
-        "Low": 88,
-        "Medium": 12,
+        "Low": 0,
+        "Medium": 19,
+        "High": 81
+      },
+      "bmi_risk_pct": 34.6,
+      "centroid_summary": {
+        "mean_age_years": 20.33,
+        "mean_bmi": 18.79,
+        "mean_who_zscore": -0.344,
+        "mean_nutrition_z": -0.314
+      }
+    },
+    {
+      "cluster_id": 1,
+      "title": "Elevated BMI Risk \u2013 Older Adults",
+      "description": "Older adult cohort (mean age 55y, mean BMI 27.9) with 67.8% outside normal WHO BMI bounds and 92% high dietary diversity.",
+      "focus": "Balanced diet & clinical follow-up",
+      "risk_tier": "AT_RISK",
+      "action_category": "Nutrition Education",
+      "tags": [
+        "all",
+        "rural",
+        "urban"
+      ],
+      "shares": {
+        "all": 25,
+        "rural": 16,
+        "urban": 31,
+        "under5": 0
+      },
+      "counts": {
+        "all": 61982,
+        "rural": 15206,
+        "urban": 46776,
+        "under5": 18
+      },
+      "dietary_diversity_pct": {
+        "Low": 0,
+        "Medium": 8,
+        "High": 92
+      },
+      "bmi_risk_pct": 67.8,
+      "centroid_summary": {
+        "mean_age_years": 55.41,
+        "mean_bmi": 27.95,
+        "mean_who_zscore": null,
+        "mean_nutrition_z": 1.907
+      }
+    },
+    {
+      "cluster_id": 3,
+      "title": "Low Dietary Diversity & Overweight Transition",
+      "description": "Mixed adult cohort (mean BMI 25.6) with 51% low / 49% medium dietary diversity and 58.3% outside normal WHO BMI bounds.",
+      "focus": "Dietary quality & balanced portion counseling",
+      "risk_tier": "AT_RISK",
+      "action_category": "Nutrition Education",
+      "tags": [
+        "all",
+        "rural",
+        "urban",
+        "under5"
+      ],
+      "shares": {
+        "all": 16,
+        "rural": 8,
+        "urban": 20,
+        "under5": 7
+      },
+      "counts": {
+        "all": 38112,
+        "rural": 8134,
+        "urban": 29978,
+        "under5": 1380
+      },
+      "dietary_diversity_pct": {
+        "Low": 51,
+        "Medium": 49,
         "High": 0
       },
-      "bmi_risk_pct": 61.9,
+      "bmi_risk_pct": 58.3,
       "centroid_summary": {
-        "mean_age_years": 31.54,
-        "mean_bmi": 26.02,
-        "mean_who_zscore": 0.867,
-        "mean_nutrition_z": 1.762
+        "mean_age_years": 35.04,
+        "mean_bmi": 25.58,
+        "mean_who_zscore": 1.131,
+        "mean_nutrition_z": 1.488
       }
     }
   ],
